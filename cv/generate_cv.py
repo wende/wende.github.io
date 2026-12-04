@@ -59,6 +59,17 @@ def P(size, leading, color=INK, font="Carlito", align=TA_LEFT):
 
 EXPERIENCE = [
     {
+        "role": "Founding Engineer",
+        "company": "Agentface · Remote",
+        "year": "2026",
+        "duration": "Oct 2026 – Present",
+        "bullets": [
+            "Building an agentic layer for the web (agentface.com) that equips websites with structured WebMCP and HTTP tools so visiting AI agents can reliably accomplish tasks on them.",
+            "Architected and built across the full stack: Cloudflare Workers edge adapter, WebMCP and direct HTTP tool runtimes, CLI installer (npx agentface init), and Next.js product app with full MCP parity.",
+            "Built autonomous browser-based tool synthesis, verification, and self-repair (Evolve) alongside real-agent evaluation pipelines (Swarm) measuring task completion.",
+        ],
+    },
+    {
         "role": "AI Infrastructure & Elixir Developer",
         "company": "Thenvoi · Remote",
         "year": "2025",

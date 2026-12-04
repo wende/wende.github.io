@@ -25,6 +25,18 @@ export const CV_DATA = {
   ],
   experience: [
     {
+      role: "Founding Engineer",
+      company: "Agentface",
+      location: "Remote",
+      startYear: 2026,
+      period: "Oct 2026 – Present",
+      description: "Building an agentic layer for the web (agentface.com) that equips websites with structured WebMCP and HTTP tools so visiting AI agents can reliably accomplish tasks on them.",
+      responsibilities: [
+        "Architected and built across the full stack: Cloudflare Workers edge adapter, WebMCP and direct HTTP tool runtimes, CLI installer (npx agentface init), and Next.js product app with full MCP parity.",
+        "Built autonomous browser-based tool synthesis, verification, and self-repair (Evolve) alongside real-agent evaluation pipelines (Swarm) measuring task completion."
+      ]
+    },
+    {
       role: "AI Infrastructure & Elixir Developer",
       company: "Thenvoi",
       location: "Remote",
