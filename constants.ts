@@ -256,7 +256,7 @@ export const CV_DATA = {
   education: {
     school: "Jagiellonian University in Kraków",
     focus: "Theoretical Computer Science",
-    details: "Left after one semester in 2013 to take the CTO role at CloudCab, New York."
+    details: "Left after one semester to take the CTO role at Man La Mode, DE."
   },
   community: {
     role: "Founder & President",

@@ -431,7 +431,7 @@ class MinimalCV:
         edu = (
             "<font name='Inter-Medium' color='#1A1A1A'>Education:</font> "
             "Studied Theoretical Computer Science at Jagiellonian University in Kraków "
-            "(left after one semester in 2013 to take the CTO role at CloudCab, New York)."
+            "(left after one semester to take the CTO role at Man La Mode, DE)."
         )
         p1 = Paragraph(edu, bg_style)
         _, h1 = p1.wrap(CONTENT_W, 200)
