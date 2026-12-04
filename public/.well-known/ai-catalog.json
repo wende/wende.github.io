@@ -1,0 +1,50 @@
+{
+  "specVersion": "1.0",
+  "host": {
+    "displayName": "Krzysztof Wende",
+    "identifier": "did:web:wende.github.io"
+  },
+  "entries": [
+    {
+      "identifier": "urn:air:wende.github.io:doc:llms",
+      "displayName": "Krzysztof Wende Portfolio & CV Summary (llms.txt)",
+      "type": "text/markdown",
+      "url": "https://wende.github.io/llms.txt",
+      "representativeQueries": [
+        "who is Krzysztof Wende and what is he working on now",
+        "Krzysztof Wende work experience and Elixir background",
+        "Krzysztof Wende highlighted open source projects"
+      ]
+    },
+    {
+      "identifier": "urn:air:wende.github.io:doc:cv",
+      "displayName": "Krzysztof Wende Curriculum Vitae (PDF)",
+      "type": "application/pdf",
+      "url": "https://wende.github.io/KrzysztofWende_CV.pdf",
+      "representativeQueries": [
+        "download Krzysztof Wende resume PDF",
+        "Krzysztof Wende full CV and contact details"
+      ]
+    },
+    {
+      "identifier": "urn:air:wende.github.io:skill:krzysztof-profile",
+      "displayName": "Krzysztof Wende Agent Skill",
+      "type": "text/markdown",
+      "url": "https://wende.github.io/.well-known/agent-skills/krzysztof-profile/SKILL.md",
+      "representativeQueries": [
+        "how should an AI agent read Krzysztof Wende's portfolio",
+        "query Krzysztof Wende's site tools and profile"
+      ]
+    },
+    {
+      "identifier": "urn:air:wende.github.io:api:agentface",
+      "displayName": "Site HTTP API & WebMCP Reference",
+      "type": "text/markdown",
+      "url": "https://cdn.agentfacehq.com/s/site-rpiw7eg5stqcufez.md",
+      "representativeQueries": [
+        "available WebMCP tools on wende.github.io",
+        "HTTP API endpoints for wende.github.io"
+      ]
+    }
+  ]
+}
