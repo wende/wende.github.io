@@ -70,3 +70,13 @@
 @media (prefers-reduced-motion: reduce) {
   .chat-prose.is-streaming *::after, .chat-thinking span { animation: none !important; }
 }
+
+/* Tool call card: a sliding bar while the call is in flight. */
+.chat-tool-progress {
+  position: absolute; left: 0; bottom: 0; height: 2px; width: 35%;
+  background: var(--color-ink); animation: chat-progress 1.1s ease-in-out infinite;
+}
+@keyframes chat-progress { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+.chat-tool-send { animation: chat-send 1.1s ease-in-out infinite; }
+@keyframes chat-send { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(2px, -2px); } }
+@media (prefers-reduced-motion: reduce) { .chat-tool-progress, .chat-tool-send { animation: none !important; } }

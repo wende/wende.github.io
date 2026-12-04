@@ -82,6 +82,17 @@ describe('streamChat against the mock', () => {
     expect(tools).toEqual(['start', 'ok']);
   });
 
+  it('reports a failed tool call and keeps the text after it', async () => {
+    const tools: string[] = [];
+    let text = '';
+    await streamChat([{ role: 'user', content: 'Leave a note — make it fail' }], (ev) => {
+      if (ev.type === 'tool') tools.push(ev.state);
+      if (ev.type === 'delta') text += ev.text;
+    });
+    expect(tools).toEqual(['start', 'error']);
+    expect(text).toMatch(/^Sure, I can pass that on\.\n\n/);
+  });
+
   it('maps 429 to rate_limited with Retry-After', async () => {
     const err = await streamChat([{ role: 'user', content: 'rate' }], () => {}).catch((e) => e);
     expect(err).toBeInstanceOf(ChatError);

@@ -7,6 +7,7 @@
 //   "long"  → 400 (as if the message were too long)
 //   "break" → stream starts, then ends with an `error` event
 //   "note"  → the bot calls save_question (tool start → ok)
+//   "note" + "fail" → save_question ends in error
 
 const ANSWERS = {
   work: `Right now I'm mostly building **AI agent infrastructure** — the plumbing that lets agents find each other, talk, and hand work around. Before that, years of *Elixir and distributed systems*:
@@ -76,6 +77,7 @@ export const mockFetch: typeof fetch = async (_input, init) => {
   if (t.includes('long')) return json(400, 'message_too_long', 'Message is longer than 2000 characters');
 
   const kind = pick(last);
+  const failNote = t.includes('fail');
   const text = ANSWERS[kind];
   const enc = new TextEncoder();
   const send = (c: ReadableStreamDefaultController, name: string, data: unknown) =>
@@ -95,10 +97,11 @@ export const mockFetch: typeof fetch = async (_input, init) => {
         if (kind === 'note') {
           send(c, 'tool', { name: 'save_question', state: 'start' });
           await sleep(mockTiming.firstTokenMs * 1.5, signal);
-          send(c, 'tool', { name: 'save_question', state: 'ok' });
+          send(c, 'tool', { name: 'save_question', state: failNote ? 'error' : 'ok' });
         }
         // Stream in bursts of a few words, the way the model does.
-        const chunks = (kind === 'note' ? '\n\n' + text : text).match(/\s*\S+(\s+\S+){0,2}/g) ?? [];
+        const after = failNote ? "That didn't reach me, sorry. Try once more in a moment, or write to [wende@hey.com](mailto:wende@hey.com)." : text;
+        const chunks = (kind === 'note' ? '\n\n' + after : text).match(/\s*\S+(\s+\S+){0,2}/g) ?? [];
         for (const chunk of chunks) {
           send(c, 'delta', { text: chunk });
           await sleep(mockTiming.tokenMs * (0.5 + Math.random()), signal);

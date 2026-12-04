@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowUp, Check, Maximize2, Minimize2, RotateCcw, Square, X } from 'lucide-react';
+import { ArrowUp, Check, Maximize2, Minimize2, RotateCcw, Send, Square, X } from 'lucide-react';
 import { useBoringMode } from '../boringMode';
 import { MAX_MESSAGE_CHARS } from '../chat/api';
 import { Markdown } from '../chat/markdown';
@@ -14,6 +14,7 @@ const SUGGESTIONS = [
   'What are you working on now?',
   'Tell me about Elchemy',
   'Are you open to new work?',
+  'Leave a note for the real you',
   'Opowiedz o sobie po polsku',
 ];
 
@@ -59,22 +60,50 @@ const Speaker: React.FC<{ who: 'you' | 'me'; note?: string }> = ({ who, note }) 
   </div>
 );
 
-const TOOL_COPY: Record<ToolCall['state'], string> = {
-  start: 'Leaving a note for the real me…',
-  ok: 'Note left for the real me',
-  error: "Couldn't leave the note",
+const TOOL_COPY: Record<string, { label: string } & Record<ToolCall['state'], React.ReactNode>> = {
+  save_question: {
+    label: 'Note to the real me',
+    start: 'Sending it to my phone…',
+    ok: 'Delivered. The real me will see it.',
+    error: <>Didn't go through. Ask me to try again, or email <a className="chat-link" href="mailto:wende@hey.com">wende@hey.com</a>.</>,
+  },
 };
 
-const ToolStatus: React.FC<{ tool: ToolCall }> = ({ tool }) => (
-  <div className="chat-mono flex items-center gap-2 text-[11px] text-gray-500 border-l-2 border-muted pl-3 py-1 my-3">
-    {tool.state === 'start' && (
-      <span className="w-3 h-3 border-[1.5px] border-gray-300 border-t-ink rounded-full animate-spin" />
-    )}
-    {tool.state === 'ok' && <Check size={13} strokeWidth={2.5} className="text-ink" />}
-    {tool.state === 'error' && <X size={13} strokeWidth={2.5} className="text-gray-500" />}
-    <span>{tool.name === 'save_question' ? TOOL_COPY[tool.state] : `${tool.name}: ${tool.state}`}</span>
-  </div>
-);
+const ToolStatus: React.FC<{ tool: ToolCall }> = ({ tool }) => {
+  const copy = TOOL_COPY[tool.name] ?? {
+    label: tool.name.replace(/_/g, ' '),
+    start: 'Working on it…',
+    ok: 'Done.',
+    error: "That didn't work.",
+  };
+  const badge = { start: 'sending', ok: 'sent', error: 'failed' }[tool.state];
+  return (
+    <div
+      aria-live="polite"
+      className={`chat-tool relative my-4 flex items-center gap-3 overflow-hidden border bg-white py-2.5 pl-2.5 pr-3 ${
+        tool.state === 'error' ? 'border-gray-300 border-dashed' : 'border-gray-200'
+      }`}
+    >
+      <span
+        className={`flex h-8 w-8 shrink-0 items-center justify-center ${
+          tool.state === 'ok' ? 'bg-ink text-white' : tool.state === 'error' ? 'border border-gray-300 text-gray-500' : 'bg-off-white text-ink'
+        }`}
+      >
+        {tool.state === 'start' && <Send size={14} strokeWidth={2.25} className="chat-tool-send" />}
+        {tool.state === 'ok' && <Check size={15} strokeWidth={2.75} />}
+        {tool.state === 'error' && <X size={15} strokeWidth={2.5} />}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="chat-mono flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.18em] text-gray-400">
+          <span className="truncate">{copy.label}</span>
+          <span className={tool.state === 'ok' ? 'text-ink' : ''}>{badge}</span>
+        </div>
+        <p className="mt-0.5 text-[13px] leading-snug text-ink">{copy[tool.state]}</p>
+      </div>
+      {tool.state === 'start' && <span className="chat-tool-progress" />}
+    </div>
+  );
+};
 
 const Thinking = () => (
   <div className="chat-thinking flex gap-1.5 py-2" aria-label="Writing an answer">
