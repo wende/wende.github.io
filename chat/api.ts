@@ -106,8 +106,8 @@ export async function streamChat(
   messages: WireMessage[],
   onEvent: (ev: ChatEvent) => void,
   signal?: AbortSignal,
+  doFetch: typeof fetch = USE_MOCK ? mockFetch : fetch,
 ): Promise<void> {
-  const doFetch = USE_MOCK ? mockFetch : fetch;
   let res: Response;
   try {
     res = await doFetch(`${BASE ?? ''}/chat`, {

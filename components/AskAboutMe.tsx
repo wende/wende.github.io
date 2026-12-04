@@ -99,17 +99,27 @@ const Turn: React.FC<{ m: ChatMessage; failure: ChatFailure | null }> = ({ m, fa
     );
   }
   const streaming = m.status === 'streaming';
+  // Split the answer at each tool call so its status sits where it happened.
+  const tools = [...(m.tools ?? [])].sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
+  const parts: React.ReactNode[] = [];
+  let from = 0;
+  tools.forEach((t, i) => {
+    const at = Math.min(t.at ?? 0, m.content.length);
+    const text = m.content.slice(from, at);
+    if (text.trim()) parts.push(<Markdown key={`t${i}`} text={text} />);
+    parts.push(<ToolStatus key={`tool${i}`} tool={t} />);
+    from = at;
+  });
+  const tail = m.content.slice(from);
+  const waiting = streaming && !tail.trim() && !tools.some((t) => t.state === 'start');
   return (
     <div>
       <Speaker who="me" note={m.status === 'failed' ? 'cut off' : undefined} />
-      {m.tools?.map((t, i) => <ToolStatus key={i} tool={t} />)}
-      {m.content ? (
-        <div className={m.status === 'failed' ? 'opacity-70' : ''}>
-          <Markdown text={m.content} streaming={streaming} />
-        </div>
-      ) : (
-        streaming && !m.tools?.some((t) => t.state === 'start') && <Thinking />
-      )}
+      <div className={m.status === 'failed' ? 'opacity-70' : ''}>
+        {parts}
+        {tail.trim() && <Markdown text={tail} streaming={streaming} />}
+      </div>
+      {waiting && <Thinking />}
     </div>
   );
 };

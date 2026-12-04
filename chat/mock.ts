@@ -28,7 +28,7 @@ add a b =
   hire: `Possibly — it depends on the problem. I'm happiest where **distributed systems meet something new**: agent orchestration, real-time pipelines, anything with OTP underneath.
 
 The fastest way to find out is to write to the real me at [wende@hey.com](mailto:wende@hey.com). Or tell me here what you're working on and I'll pass it along.`,
-  note: `Done — I've passed that on. The real me reads these notes, usually within a day. If you want a reply, it helps to include an email address.`,
+  note: `Done. The real me reads these notes, usually within a day. If you want a reply, it helps to include an email address.`,
   polish: `Jasne, mogę po polsku. Mieszkam w **Krakowie**, od 13 lat zajmuję się systemami rozproszonymi i Elixirem, a ostatnio głównie *infrastrukturą dla agentów AI*.
 
 O co chcesz zapytać?`,
@@ -62,7 +62,7 @@ const json = (status: number, code: string, message: string, headers: Record<str
   });
 
 /** Pace for the canned stream; tests set it to 0. */
-export const mockTiming = { firstTokenMs: 650, tokenMs: 28 };
+export const mockTiming = { firstTokenMs: 2400, tokenMs: 70 };
 
 export const mockFetch: typeof fetch = async (_input, init) => {
   const signal = init?.signal;
@@ -85,13 +85,20 @@ export const mockFetch: typeof fetch = async (_input, init) => {
     async start(c) {
       try {
         await sleep(mockTiming.firstTokenMs / 2, signal);
+        // Like the Worker: a short lead-in, the tool call, then text that
+        // resumes after a blank line.
+        const lead = kind === 'note' ? 'Sure, I can pass that on.' : '';
+        for (const chunk of lead.match(/\s*\S+(\s+\S+){0,2}/g) ?? []) {
+          send(c, 'delta', { text: chunk });
+          await sleep(mockTiming.tokenMs * 3, signal);
+        }
         if (kind === 'note') {
           send(c, 'tool', { name: 'save_question', state: 'start' });
           await sleep(mockTiming.firstTokenMs * 1.5, signal);
           send(c, 'tool', { name: 'save_question', state: 'ok' });
         }
-        // Stream in small word-ish chunks, the way a model does.
-        const chunks = text.match(/\s*\S{1,6}/g) ?? [];
+        // Stream in bursts of a few words, the way the model does.
+        const chunks = (kind === 'note' ? '\n\n' + text : text).match(/\s*\S+(\s+\S+){0,2}/g) ?? [];
         for (const chunk of chunks) {
           send(c, 'delta', { text: chunk });
           await sleep(mockTiming.tokenMs * (0.5 + Math.random()), signal);

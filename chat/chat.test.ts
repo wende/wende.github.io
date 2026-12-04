@@ -1,6 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { ChatError, ChatEvent, createSSEParser, streamChat, toWire } from './api';
-import { mockTiming } from './mock';
+import { ChatError, ChatEvent, WireMessage, createSSEParser, streamChat as realStreamChat, toWire } from './api';
+
+const streamChat = (m: WireMessage[], on: (ev: ChatEvent) => void) => realStreamChat(m, on, undefined, mockFetch);
+import { mockFetch, mockTiming } from './mock';
 import { parseBlocks, repairPartialInline } from './markdown';
 import { ChatMessage, toHistory } from './useChat';
 

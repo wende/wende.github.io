@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChatError, ChatErrorKind, MAX_MESSAGE_CHARS, ToolState, WireMessage, streamChat } from './api';
 
-export interface ToolCall { name: string; state: ToolState }
+export interface ToolCall {
+  name: string;
+  state: ToolState;
+  /** Length of the answer text when the call started, so it renders in place. */
+  at?: number;
+}
 
 export interface ChatMessage {
   id: string;
@@ -102,8 +107,8 @@ export function useChat() {
           patch((m) => {
             const tools = [...(m.tools ?? [])];
             const open = tools.map((t) => t.name === ev.name && t.state === 'start').lastIndexOf(true);
-            if (open !== -1 && ev.state !== 'start') tools[open] = { name: ev.name, state: ev.state };
-            else tools.push({ name: ev.name, state: ev.state });
+            if (open !== -1 && ev.state !== 'start') tools[open] = { ...tools[open], state: ev.state };
+            else tools.push({ name: ev.name, state: ev.state, at: m.content.length });
             return { ...m, tools };
           });
         } else if (ev.type === 'done') patch((m) => ({ ...m, status: 'done' }));
