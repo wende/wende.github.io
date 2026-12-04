@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "krzysztof-profile",
+      "type": "skill-md",
+      "description": "Fetch Krzysztof Wende's portfolio, work history, highlighted open-source projects, CV PDF, or ask his digital twin a question via WebMCP or HTTP API.",
+      "url": "/.well-known/agent-skills/krzysztof-profile/SKILL.md",
+      "digest": "sha256:32443d98c0293b29174cf9f562ef0662b6496d6eae790aad0d6425ed9e649a71"
+    }
+  ]
+}
