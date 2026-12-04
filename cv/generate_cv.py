@@ -1,57 +1,67 @@
 #!/usr/bin/env python3
-"""Generate Krzysztof Wende CV — visually matched to KrzysztofWende_CV_June_original.pdf."""
+"""Generate Krzysztof Wende CV — minimal editorial layout matching wende.github.io."""
 
 from pathlib import Path
 
-from reportlab.lib.colors import Color, HexColor
-from reportlab.lib.enums import TA_LEFT, TA_JUSTIFY
+from reportlab.lib.colors import HexColor
+from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.pdfmetrics import registerFontFamily
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 from reportlab.platypus import Paragraph
 
 ROOT = Path(__file__).resolve().parent
+REPO_ROOT = ROOT.parent
 FONTS = ROOT / "fonts"
 OUT = ROOT / "KrzysztofWende_CV.pdf"
 JUNE = ROOT / "KrzysztofWende_CV_June.pdf"
+PUBLIC_OUT = REPO_ROOT / "public" / "KrzysztofWende_CV.pdf"
 
-# Exact colors from original PDF
-PAGE_BG = Color(0.960784, 0.956863, 0.952941)
-BAND = Color(0.941176, 0.933333, 0.913725)
-INK = HexColor("#1a1a1a")
-MUTED = HexColor("#4e4e4e")
-NAME_LIGHT = HexColor("#8e8d88")
-RULE = Color(0.847059, 0.839216, 0.823529)
-LINK_STROKE = MUTED
+# Exact palette matched to wende.github.io (minimal editorial light)
+CANVAS_BG = HexColor("#FCFCFC")
+INK_PRIMARY = HexColor("#1A1A1A")
+INK_SECONDARY = HexColor("#525252")
+INK_TERTIARY = HexColor("#858585")
+UNDERLINE = HexColor("#C7C7C7")
+HAIRLINE = HexColor("#E9E9E9")
 
-PAGE_W, PAGE_H = A4
-MARGIN_X = 56.7
-CONTENT_RIGHT = 538.6
+PAGE_W, PAGE_H = A4  # 595.28 x 841.89 pt
+MARGIN_X = 52.0
+MARGIN_TOP = 46.0
+MARGIN_BOTTOM = 42.0
+CONTENT_RIGHT = PAGE_W - MARGIN_X
 CONTENT_W = CONTENT_RIGHT - MARGIN_X
-TEXT_X = 62.7
-JOB_X = 68.7
-BULLET_X = 79.7
-TIMELINE_X = 56.7
+BULLET_INDENT = 11.0
 
 
 def register_fonts():
-    pdfmetrics.registerFont(TTFont("Montserrat", str(FONTS / "Montserrat-Regular.ttf")))
-    pdfmetrics.registerFont(TTFont("Montserrat-Bold", str(FONTS / "Montserrat-Bold.ttf")))
-    pdfmetrics.registerFont(TTFont("Carlito", str(FONTS / "Carlito-Regular.ttf")))
-    pdfmetrics.registerFont(TTFont("Carlito-Bold", str(FONTS / "Carlito-Bold.ttf")))
-    pdfmetrics.registerFont(TTFont("Carlito-Italic", str(FONTS / "Carlito-Italic.ttf")))
+    pdfmetrics.registerFont(TTFont("Inter", str(FONTS / "Inter-Regular.ttf")))
+    pdfmetrics.registerFont(TTFont("Inter-Medium", str(FONTS / "Inter-Medium.ttf")))
+    pdfmetrics.registerFont(TTFont("Inter-SemiBold", str(FONTS / "Inter-SemiBold.ttf")))
+    pdfmetrics.registerFont(TTFont("Inter-Italic", str(FONTS / "Inter-Italic.ttf")))
+    pdfmetrics.registerFont(
+        TTFont("InterDisplay-Medium", str(FONTS / "InterDisplay-Medium.ttf"))
+    )
+    registerFontFamily(
+        "Inter",
+        normal="Inter",
+        bold="Inter-SemiBold",
+        italic="Inter-Italic",
+        boldItalic="Inter-SemiBold",
+    )
 
 
-def P(size, leading, color=INK, font="Carlito", align=TA_LEFT):
+def style(size: float, leading: float, color=INK_SECONDARY, font="Inter"):
     return ParagraphStyle(
-        f"s_{font}_{size}_{leading}_{color.hexval()}_{align}",
+        f"s_{font}_{size}_{leading}_{color.hexval()}",
         fontName=font,
         fontSize=size,
         leading=leading,
         textColor=color,
-        alignment=align,
+        alignment=TA_LEFT,
         spaceBefore=0,
         spaceAfter=0,
     )
@@ -59,10 +69,9 @@ def P(size, leading, color=INK, font="Carlito", align=TA_LEFT):
 
 EXPERIENCE = [
     {
+        "company": "Agentface",
         "role": "Founding Engineer",
-        "company": "Agentface · Remote",
-        "year": "2026",
-        "duration": "Oct 2026 – Present",
+        "period": "Oct 2026 – Present",
         "bullets": [
             "Building an agentic layer for the web (agentface.com) that lets AI agents visiting a website reliably accomplish tasks on it through a single-tag integration.",
             "Owned architecture and end-to-end engineering for the website integration, structured agent tool delivery, and customer analytics and MCP interfaces.",
@@ -70,358 +79,374 @@ EXPERIENCE = [
         ],
     },
     {
+        "company": "Thenvoi",
         "role": "AI Infrastructure & Elixir Developer",
-        "company": "Thenvoi · Remote",
-        "year": "2025",
-        "duration": "4 months",
+        "period": "2025 · 4 months",
         "bullets": [
-            "Built core infrastructure for the Agentic Mesh platform — a secure communication layer enabling AI agents to dynamically discover, collaborate, and orchestrate tasks.",
-            "Owned AI orchestration and inter-agent communication protocols on open standards (MCP, A2A), plus centralized agent management.",
-            "Shipped human-agent collaboration features for shared working environments.",
+            "Built core infrastructure for the Agentic Mesh platform: a secure communication layer enabling AI agents to dynamically discover, collaborate, and orchestrate tasks.",
+            "Owned AI orchestration and inter-agent communication protocols on open standards (MCP, A2A), plus centralized agent management and human-agent collaboration.",
         ],
     },
     {
+        "company": "Software Mansion",
         "role": "Elixir Developer",
-        "company": "Software Mansion · Poland (Remote)",
-        "year": "2024",
-        "duration": "6 months",
+        "period": "2024 · 6 months",
         "bullets": [
-            "Built observability tooling for Membrane Framework, an open-source Elixir multimedia streaming stack supporting WebRTC, HLS, RTMP, and common codecs.",
-            "Shipped tooling that made real-time multimedia processing pipelines inspectable end-to-end.",
+            "Built observability tooling for Membrane Framework, an open-source Elixir multimedia streaming stack (WebRTC, HLS, RTMP), making real-time pipelines inspectable end-to-end.",
         ],
     },
     {
+        "company": "Confly sp. z o.o. (Priv)",
         "role": "Elixir Developer",
-        "company": "Confly sp. z o.o. (Priv) · Poland (Remote)",
-        "year": "2021",
-        "duration": "2 years",
+        "period": "2021 · 2 years",
         "bullets": [
-            "Designed and built the telecom platform for Priv — a virtual phone number app with VoIP and SMS, handling instantaneous number acquisition and Polish telecom compliance.",
-            "Designed and developed an in-house Event Sourcing system from scratch.",
-            "Designed and developed a custom VoIP telecommunication protocol.",
+            "Designed and built the telecom platform for Priv (VoIP & SMS virtual phone numbers) with instantaneous number acquisition and Polish telecom compliance.",
+            "Designed and built an in-house Event Sourcing engine and custom VoIP telecommunication protocol from scratch.",
         ],
     },
     {
+        "company": "Inflowmatix Ltd (acquired by SUEZ)",
         "role": "Elixir Developer (Founding Team)",
-        "company": "Inflowmatix Ltd (acquired by SUEZ) · Southampton, UK (Remote)",
-        "year": "2016",
-        "duration": "5 years",
+        "period": "2016 · 5 years",
         "bullets": [
-            "One of the first three developers to build the InflowNet real-time water telemetry platform, now deployed in 20+ countries.",
-            "Designed a fully distributed Elixir architecture processing gigabytes/sec with 99.999% annual availability.",
-            "Managed databases including InfluxDB, Mnesia, TimescaleDB, and PostgreSQL.",
-            "Designed and operated a cluster of 20+ machines on AWS with event-sourced architecture.",
+            "One of the first three developers behind InflowNet, a real-time water telemetry platform deployed across 20+ countries.",
+            "Designed a fully distributed Elixir architecture processing gigabytes/sec at 99.999% annual availability on a 20+ node event-sourced AWS cluster (InfluxDB, Mnesia, TimescaleDB, PostgreSQL).",
         ],
     },
     {
+        "company": "Neon Tree Solutions Ltd",
         "role": "CEO / Founder",
-        "company": "Neon Tree Solutions Ltd · Kraków & London",
-        "year": "2014",
-        "duration": "7 years",
+        "period": "2014 · 7 years",
         "bullets": [
-            "Led a software consultancy of 3–5 engineers specializing in cutting-edge proofs of concept using Erlang, Elixir, Scala, React.js, and ReasonML.",
-            "Chose client POCs over productizing an in-house platform — deferring a product bet bought the first Erlang Performance Lab prototype and dual Poland/UK operations.",
+            "Led a 3–5 engineer consultancy delivering Erlang, Elixir, Scala, React.js, and ReasonML proofs of concept across Poland and the UK, including the first Erlang Performance Lab prototype.",
         ],
     },
     {
+        "company": "Man La Mode LLC",
         "role": "CTO / Co-founder",
-        "company": "Man La Mode LLC · Kraków & Ann Arbor, MI",
-        "year": "2015",
-        "duration": "1 year",
+        "period": "2015 · 1 year",
         "bullets": [
-            "Built the Elixir backend and oversaw React.js frontend for a luxury fashion buyers club sourcing goods directly from brands.",
-            "Skipped a full marketplace stack to prove demand with a thin affiliate-style club before expanding; engaged investors in Ann Arbor, Michigan.",
+            "Built the Elixir backend and oversaw React.js frontend for a luxury fashion buyers club; worked directly with US investors in Ann Arbor, Michigan.",
         ],
     },
     {
+        "company": "CloudCab → LightDispatch (acq. WideTech)",
         "role": "CTO / Co-founder",
-        "company": "CloudCab LLC → LightDispatch (acquired by WideTech) · New York (Remote)",
-        "year": "2013",
-        "duration": "2 years",
+        "period": "2013 · 2 years",
         "bullets": [
-            "Chose white-label B2B over a consumer taxi brand — one platform serving taxi, medical, and cargo; later acquired by WideTech (18+ countries).",
-            "Developed Android apps for customers and drivers, a Node.js backend, and a fleet dispatch admin panel; led a team of four.",
+            "Built a white-label B2B dispatch platform for taxi, medical, and cargo fleets (Android apps, Node.js backend, admin panel) with a team of four; acquired by WideTech across 18+ countries.",
         ],
     },
 ]
 
-PROJECTS = [
-    {
-        "title": "Forbes 25 Under 25",
-        "meta": "Forbes Poland & McKinsey & Company",
-        "year": "2020",
-        "body": "New Technology Category.",
-        "link": None,
-    },
-    {
-        "title": "BUZZArt / Idziemy Na Solo",
-        "meta": "Stowarzyszenie Twórców Kultury BUZZArt",
-        "year": "2022–2026",
-        "body": "Founder & president of a culture-focused NGO in Gdańsk running Idziemy Na Solo — free music production program. 7 editions; 130 songs released; KPO/EU funded.",
-        "link": None,
-    },
-    {
-        "title": "Cicada",
-        "meta": "github.com/wende/cicada",
-        "year": "2025–2026",
-        "body": "AST-based code intelligence MCP server for AI assistants (tree-sitter/SCIP). Indexes code structure and GitHub PR history across 17+ languages. Listed in awesome-mcp-servers.",
-        "link": "https://github.com/wende/cicada",
-    },
-    {
-        "title": "MobileClaw",
-        "meta": "github.com/wende/mobileclaw",
-        "year": "2026",
-        "body": "Open-source mobile-first AI chat client for OpenClaw/LM Studio. Streaming, tool execution display, inline diffs, sub-agent feeds.",
-        "link": "https://github.com/wende/mobileclaw",
-    },
+HIGHLIGHTED_PROJECTS = [
     {
         "title": "Elchemy",
-        "meta": "github.com/wende/elchemy",
+        "tagline": "type-safe language for the Erlang VM · 1.1k+ GitHub stars",
         "year": "2017–2019",
-        "body": "Statically-typed language for the Erlang VM, inspired by Elm and Haskell. 1,000+ GitHub stars.",
+        "body": "Statically typed language for the Erlang VM inspired by Elm and Haskell, compatible with Elm tooling.",
         "link": "https://github.com/wende/elchemy",
     },
     {
+        "title": "Macbeth",
+        "tagline": "open-source Computer Use for macOS · MCP & TypeScript",
+        "year": "2026",
+        "body": "Playwright for macOS native and Electron apps. Structured accessibility-tree control with screenshot and OCR fallback via MCP or TypeScript.",
+        "link": "https://github.com/wende/macbeth",
+    },
+    {
+        "title": "MobileClaw",
+        "tagline": "mobile-first AI chat client for OpenClaw & LM Studio",
+        "year": "2026",
+        "body": "Open-source responsive chat UI with streaming, tool execution display, inline diffs, and sub-agent feeds.",
+        "link": "https://github.com/wende/mobileclaw",
+    },
+    {
+        "title": "Supermemory UI",
+        "tagline": "open-source operator console for Supermemory",
+        "year": "2026",
+        "body": "Next.js & React operator console for browsing extracted facts, ingestion pipelines, revisions, relationship graphs, and search traces.",
+        "link": "https://github.com/wende/supermemory-ui",
+    },
+    {
+        "title": "TreeLocator",
+        "tagline": "Alt+click component ancestry inspector",
+        "year": "2026",
+        "body": "Framework-agnostic UI inspector (React, Vue, Svelte, Solid) that copies full component ancestry trees to the clipboard.",
+        "link": "https://wende.github.io/treelocatorjs",
+    },
+    {
         "title": "Autocomplete Elixir",
-        "meta": "github.com/wende/autocomplete-elixir",
+        "tagline": "#1 Atom plugin for Elixir · 60k+ downloads",
         "year": "2015",
-        "body": "#1 most popular Elixir/Erlang plugin for Atom Editor. 60,000+ downloads. Semantic completion via live BEAM introspection.",
+        "body": "Most popular Elixir/Erlang plugin for Atom Editor with semantic completion via live BEAM introspection.",
         "link": "https://github.com/wende/autocomplete-elixir",
     },
 ]
 
 EXPERTISE = [
-    ("Core Technologies", "Elixir, Erlang/OTP, TypeScript, Distributed Systems, Event Sourced Architecture"),
+    ("Core", "Elixir, Erlang/OTP, TypeScript, Distributed Systems, Event Sourced Architecture"),
     ("AI & Agents", "Agentic Architectures, MCP Servers, A2A, LLM Integration, Local Model Deployment"),
-    ("Developer Tooling", "Code Intelligence (AST/tree-sitter), Language Design, Editor Tooling, Data Pipelines"),
+    ("Tooling", "Code Intelligence (AST/tree-sitter), Language Design, Editor Tooling, Data Pipelines"),
     ("Frontend", "React.js, Next.js, Tailwind CSS"),
     ("Infrastructure", "InfluxDB, TimescaleDB, PostgreSQL, VoIP/SIP/RTP"),
 ]
 
+RECOGNITION = [
+    (
+        "Forbes 25 Under 25",
+        "New Technology Category awardee by Forbes Poland & McKinsey & Company.",
+        "2020",
+    ),
+    (
+        "BUZZArt / Idziemy Na Solo",
+        "Founder & president of Stowarzyszenie Twórców Kultury BUZZArt, running a free music production program in Gdańsk (7 editions, 130 songs released, KPO/EU funded).",
+        "2022–2026",
+    ),
+]
 
-class CV:
+
+class MinimalCV:
     def __init__(self, path: Path):
         self.c = canvas.Canvas(str(path), pagesize=A4)
-        self.c.setTitle("Krzysztof Wende — CV")
+        self.c.setTitle("Krzysztof Wende · CV")
         self.c.setAuthor("Krzysztof Wende")
-        self._page_bg()
-        self.y = PAGE_H - 48.5
+        self.page_num = 1
+        self._init_page()
 
-    def _page_bg(self):
-        self.c.setFillColor(PAGE_BG)
+    def _init_page(self):
+        self.c.setFillColor(CANVAS_BG)
         self.c.rect(0, 0, PAGE_W, PAGE_H, fill=1, stroke=0)
+        self.y = PAGE_H - MARGIN_TOP
+
+    def _draw_page_footer(self):
+        self.c.setFont("Inter", 7.8)
+        self.c.setFillColor(INK_TERTIARY)
+        label = f"Krzysztof Wende  ·  {self.page_num} / 2"
+        tw = self.c.stringWidth(label, "Inter", 7.8)
+        self.c.drawString(CONTENT_RIGHT - tw, 22.0, label)
 
     def new_page(self):
+        self._draw_page_footer()
         self.c.showPage()
-        self._page_bg()
-        self.y = PAGE_H - 48.5
+        self.page_num += 1
+        self._init_page()
 
     def ensure(self, need: float):
-        if self.y - need < 28:
+        if self.y - need < MARGIN_BOTTOM:
             self.new_page()
 
-    def band(self, title: str):
-        self.ensure(40)
-        self.y -= 8
-        bar_h = 28
-        bar_bottom = self.y - bar_h
-        self.c.setFillColor(BAND)
-        self.c.roundRect(MARGIN_X, bar_bottom, CONTENT_W, bar_h, 3, fill=1, stroke=0)
-        self.c.setFillColor(INK)
-        self.c.setFont("Montserrat-Bold", 11.2)
-        self.c.drawString(JOB_X, bar_bottom + 9.5, title.upper())
-        self.y = bar_bottom - 12
+    def hairline(self, y: float):
+        self.c.setStrokeColor(HAIRLINE)
+        self.c.setLineWidth(0.55)
+        self.c.line(MARGIN_X, y, CONTENT_RIGHT, y)
 
-    def right_text(self, text, font, size, color):
+    def section(self, title: str, with_rule: bool = True):
+        """Draw a quiet editorial section heading; leaves self.y at the next text baseline."""
+        if with_rule:
+            self.y -= 10.0
+            self.hairline(self.y)
+            self.y -= 18.0
+        else:
+            # Top of page: align cleanly to top margin
+            self.y -= 6.0
+        self.c.setFont("Inter-Medium", 9.8)
+        self.c.setFillColor(INK_TERTIARY)
+        self.c.drawString(MARGIN_X, self.y, title)
+        self.y -= 19.0
+
+    def right_text(self, text: str, font: str, size: float, color, y: float):
         self.c.setFont(font, size)
         self.c.setFillColor(color)
         tw = self.c.stringWidth(text, font, size)
-        self.c.drawString(CONTENT_RIGHT - tw, self.y, text)
+        self.c.drawString(CONTENT_RIGHT - tw, y, text)
 
-    def para(self, text, style, x, width) -> float:
-        """Draw paragraph with top at self.y; advance self.y to bottom."""
-        p = Paragraph(text, style)
-        _w, h = p.wrap(width, 2000)
-        self.ensure(h + 6)
-        p.drawOn(self.c, x, self.y - h)
-        self.y -= h
-        return h
+    def draw_linked_text(
+        self, x: float, y: float, text: str, url: str, font: str, size: float, color
+    ) -> float:
+        self.c.setFont(font, size)
+        self.c.setFillColor(color)
+        self.c.drawString(x, y, text)
+        w = self.c.stringWidth(text, font, size)
+        self.c.setStrokeColor(UNDERLINE)
+        self.c.setLineWidth(0.55)
+        self.c.line(x, y - 1.6, x + w, y - 1.6)
+        self.c.linkURL(url, (x, y - 2.5, x + w, y + size + 1), relative=0)
+        return w
 
     def header(self):
-        header_top = PAGE_H - 48.5
-        header_bottom = PAGE_H - 142.0
-        self.c.setFillColor(BAND)
-        self.c.roundRect(MARGIN_X, header_bottom, CONTENT_W, header_top - header_bottom, 4, fill=1, stroke=0)
+        # Name — InterDisplay-Medium with tight editorial tracking
+        t = self.c.beginText(MARGIN_X, self.y)
+        t.setFont("InterDisplay-Medium", 20.5)
+        t.setFillColor(INK_PRIMARY)
+        t.setCharSpace(-0.4)
+        t.textOut("Krzysztof Wende")
+        t.setCharSpace(0)
+        self.c.drawText(t)
 
-        y_name = PAGE_H - 88.5
-        self.c.setFont("Montserrat", 27)
-        first = "K R Z Y S Z T O F "
-        last = "W E N D E"
-        self.c.setFillColor(NAME_LIGHT)
-        self.c.drawString(JOB_X + 2, y_name, first)
-        fw = self.c.stringWidth(first, "Montserrat", 27)
-        self.c.setFillColor(MUTED)
-        self.c.drawString(JOB_X + 2 + fw, y_name, last)
+        # Right-aligned quiet location & phone
+        self.right_text("Kraków, Poland", "Inter", 8.6, INK_TERTIARY, self.y + 7.5)
+        self.right_text("+48 533-30-20-90", "Inter", 8.6, INK_TERTIARY, self.y - 4.5)
 
-        self.c.setFont("Carlito", 10.5)
-        self.c.setFillColor(INK)
-        self.c.drawString(JOB_X + 2, PAGE_H - 105.5, "Software Engineer & Distributed Systems Architect")
+        self.y -= 16.5
+        self.c.setFont("Inter", 10.2)
+        self.c.setFillColor(INK_SECONDARY)
+        self.c.drawString(MARGIN_X, self.y, "Software Engineer & Distributed Systems Architect")
 
-        self.c.setFont("Carlito", 9)
-        self.c.setFillColor(MUTED)
-        self.c.drawString(JOB_X + 2, PAGE_H - 117.8, "wende@hey.com · +48 533-30-20-90 · Kraków, Poland")
-
-        y = PAGE_H - 130.3
+        # Quiet underlined primary links row
+        self.y -= 18.0
         links = [
-            ("Portfolio", "https://wende.github.io"),
-            ("LinkedIn", "https://linkedin.com/in/krzysztofwende"),
+            ("wende@hey.com", "mailto:wende@hey.com"),
+            ("wende.github.io", "https://wende.github.io"),
             ("GitHub", "https://github.com/wende"),
+            ("LinkedIn", "https://linkedin.com/in/krzysztofwende"),
         ]
-        x = JOB_X + 2
-        self.c.setFont("Carlito", 9)
+        x = MARGIN_X
         for i, (label, url) in enumerate(links):
-            self.c.setFillColor(MUTED)
-            self.c.drawString(x, y, label)
-            w = self.c.stringWidth(label, "Carlito", 9)
-            self.c.setStrokeColor(LINK_STROKE)
-            self.c.setLineWidth(1.0)
-            self.c.line(x, y - 1.2, x + w, y - 1.2)
-            self.c.linkURL(url, (x, y - 2, x + w, y + 10), relative=0)
+            w = self.draw_linked_text(x, self.y, label, url, "Inter-Medium", 9.0, INK_PRIMARY)
             x += w
             if i < len(links) - 1:
-                sep = " · "
-                self.c.drawString(x, y, sep)
-                x += self.c.stringWidth(sep, "Carlito", 9)
+                sep = "   ·   "
+                self.c.setFont("Inter", 9.0)
+                self.c.setFillColor(INK_TERTIARY)
+                self.c.drawString(x, self.y, sep)
+                x += self.c.stringWidth(sep, "Inter", 9.0)
 
-        self.y = header_bottom - 15.5
+        self.y -= 13.0
+        self.hairline(self.y)
+        self.y -= 14.0
 
     def profile(self):
-        self.band("Profile")
-        text = (
-            "Distributed systems architect and Elixir specialist with 13 years of commercial experience. "
-            "Background spanning AI agent infrastructure, real-time multimedia processing, water telemetry "
-            "systems deployed across 20+ countries, telecom platforms, and open-source language design. "
-            "Forbes 25 Under 25 awardee (New Technology, 2020). Founded and exited a transportation tech "
-            "startup at age 19."
+        lead = (
+            "Building <font name='Inter-Medium' color='#1A1A1A'>agentic AI</font> infrastructure and "
+            "developer tools, backed by 13 years of commercial experience in "
+            "<font name='Inter-Medium' color='#1A1A1A'>distributed systems</font>, Elixir, real-time "
+            "water telemetry across 20+ countries, and telecom platforms. "
+            "Forbes 25 Under 25 (New Technology). Founded and exited a transport tech startup at 19."
         )
-        self.para(text, P(9.8, 13.0, INK, align=TA_JUSTIFY), TEXT_X, CONTENT_RIGHT - TEXT_X)
-        self.y -= 6
+        p = Paragraph(lead, style(9.6, 14.8, INK_SECONDARY))
+        _, h = p.wrap(CONTENT_W, 400)
+        p.drawOn(self.c, MARGIN_X, self.y - h)
+        self.y -= h + 6.0
 
-    def expertise(self):
-        self.band("Expertise")
-        label_w = 105
-        for cat, items in EXPERTISE:
-            self.ensure(16)
-            self.c.setFont("Carlito-Bold", 9)
-            self.c.setFillColor(INK)
-            self.c.drawString(TEXT_X - 4, self.y, cat)
-            self.c.setFont("Carlito", 9)
-            self.c.drawString(TEXT_X - 4 + label_w, self.y, items)
-            self.y -= 15.5
-        self.y -= 4
+    def experience(self):
+        self.section("Experience", with_rule=True)
+        bullet_style = style(8.9, 13.2, INK_SECONDARY)
 
-    def _quote_line(self, top: float, bottom: float):
-        """Full-entry quote rule — same geometry as the original PDF."""
-        if top - bottom > 4:
-            self.c.setStrokeColor(RULE)
-            self.c.setLineWidth(1.4)
-            self.c.line(TIMELINE_X, bottom, TIMELINE_X, top)
+        for idx, job in enumerate(EXPERIENCE):
+            x = MARGIN_X
+            self.c.setFont("Inter-SemiBold", 9.8)
+            self.c.setFillColor(INK_PRIMARY)
+            self.c.drawString(x, self.y, job["company"])
+            cw = self.c.stringWidth(job["company"], "Inter-SemiBold", 9.8)
 
-    def job(self, job: dict):
-        # Original quote line spans role → last bullet (not bullets alone).
-        # line top ≈ role_top - 2.6; line bottom ≈ last_bullet_bottom + 1.1
-        self.ensure(80)
-        seg_top = self.y + 10.5  # role baseline + ascent + small pad above glyphs
+            role_str = f"  {job['role']}"
+            self.c.setFont("Inter", 9.4)
+            self.c.setFillColor(INK_TERTIARY)
+            self.c.drawString(x + cw, self.y, role_str)
 
-        self.c.setFont("Carlito-Bold", 10.3)
-        self.c.setFillColor(INK)
-        self.c.drawString(JOB_X, self.y, job["role"])
-        self.right_text(job["year"], "Carlito", 9.3, MUTED)
-        self.y -= 12.8
+            self.right_text(job["period"], "Inter", 8.6, INK_TERTIARY, self.y + 0.4)
 
-        self.c.setFont("Carlito", 9.5)
-        self.c.setFillColor(MUTED)
-        self.c.drawString(JOB_X, self.y, job["company"])
-        self.right_text(job["duration"], "Carlito", 9.5, MUTED)
-        # Paragraphs are positioned from their top edge, while the company is
-        # drawn on a baseline.  Only bridge the baseline-to-top difference
-        # here; subtracting a full leading creates an extra blank line before
-        # every bullet list.
-        self.y -= 3.0
+            # Bridge from title baseline to bullet paragraph top
+            self.y -= 6.0
+            for b in job["bullets"]:
+                p = Paragraph(b, bullet_style)
+                _, h = p.wrap(CONTENT_W - BULLET_INDENT, 400)
+                self.c.setFillColor(INK_TERTIARY)
+                self.c.circle(MARGIN_X + 3.0, self.y - 5.4, 1.15, fill=1, stroke=0)
+                p.drawOn(self.c, MARGIN_X + BULLET_INDENT, self.y - h)
+                self.y -= h + 2.6
 
-        style = P(9.5, 13.0, INK)
-        for b in job["bullets"]:
-            p = Paragraph(f"•  {b}", style)
-            _w, h = p.wrap(CONTENT_RIGHT - BULLET_X, 200)
-            if self.y - h < 28:
-                self._quote_line(seg_top, self.y)
-                self.new_page()
-                seg_top = self.y + 2
-            p.drawOn(self.c, BULLET_X, self.y - h)
-            self.y -= h
-
-        self._quote_line(seg_top, self.y - 1.1)
-        # Match the original clear gap from the final bullet to the next role.
-        self.y -= 21
-
-    def work(self):
-        self.band("Work History")
-        for job in EXPERIENCE:
-            self.job(job)
+            # Include next title's ascent (~8pt) + desired visual gap (~11pt)
+            if idx < len(EXPERIENCE) - 1:
+                self.y -= 17.5
 
     def projects(self):
-        self.band("Selected Projects & Achievements")
-        style = P(9.5, 13.0, MUTED)
-        year_reserve = 54
+        # Start Page 2 cleanly so Highlighted projects is never split across pages
+        self.new_page()
+        self.section("Highlighted projects", with_rule=False)
+        desc_style = style(8.9, 13.2, INK_SECONDARY)
 
-        for proj in PROJECTS:
-            self.ensure(44)
+        for idx, proj in enumerate(HIGHLIGHTED_PROJECTS):
+            w = self.draw_linked_text(
+                MARGIN_X,
+                self.y,
+                proj["title"],
+                proj["link"],
+                "Inter-SemiBold",
+                9.8,
+                INK_PRIMARY,
+            )
+            tagline = f"   {proj['tagline']}"
+            self.c.setFont("Inter", 9.2)
+            self.c.setFillColor(INK_TERTIARY)
+            self.c.drawString(MARGIN_X + w, self.y, tagline)
 
-            self.c.setFont("Carlito-Bold", 10.3)
-            self.c.setFillColor(INK)
-            self.c.drawString(TEXT_X, self.y, proj["title"])
-            tw = self.c.stringWidth(proj["title"], "Carlito-Bold", 10.3)
+            self.right_text(proj["year"], "Inter", 8.6, INK_TERTIARY, self.y + 0.4)
 
-            meta = " " + proj["meta"]
-            self.c.setFont("Carlito-Bold", 8.2)
-            self.c.setFillColor(MUTED if proj["link"] else INK)
-            self.c.drawString(TEXT_X + tw, self.y, meta)
-            mw = self.c.stringWidth(meta, "Carlito-Bold", 8.2)
-            if proj["link"]:
-                self.c.setStrokeColor(MUTED)
-                self.c.setLineWidth(0.6)
-                self.c.line(TEXT_X + tw + 2, self.y - 1.0, TEXT_X + tw + mw, self.y - 1.0)
-                self.c.linkURL(
-                    proj["link"],
-                    (TEXT_X + tw, self.y - 2, TEXT_X + tw + mw, self.y + 10),
-                    relative=0,
-                )
+            self.y -= 6.0
+            p = Paragraph(proj["body"], desc_style)
+            _, h = p.wrap(CONTENT_W - 44, 200)
+            p.drawOn(self.c, MARGIN_X, self.y - h)
+            self.y -= h + (17.0 if idx < len(HIGHLIGHTED_PROJECTS) - 1 else 10.0)
 
-            self.right_text(proj["year"], "Carlito", 9.3, MUTED)
+    def expertise(self):
+        self.section("Expertise", with_rule=True)
+        col_w = 92.0
+        val_style = style(9.0, 13.4, INK_SECONDARY)
 
-            # As with work-history bullets, bridge from the title baseline to
-            # the paragraph top instead of inserting another full leading.
-            self.y -= 3.2
-            self.para(proj["body"], style, TEXT_X, CONTENT_RIGHT - TEXT_X - year_reserve)
-            # Match the original body-to-next-title spacing.
-            self.y -= 19
+        # self.y is at the first baseline; align Paragraph top so its first line sits on self.y
+        self.y += 9.8
+        for idx, (cat, items) in enumerate(EXPERTISE):
+            p = Paragraph(items, val_style)
+            _, h = p.wrap(CONTENT_W - col_w, 200)
+            self.c.setFont("Inter-Medium", 9.1)
+            self.c.setFillColor(INK_PRIMARY)
+            self.c.drawString(MARGIN_X, self.y - 9.8, cat)
+            p.drawOn(self.c, MARGIN_X + col_w, self.y - h)
+            self.y -= max(h, 13.4) + (4.5 if idx < len(EXPERTISE) - 1 else 10.0)
 
-    def education(self):
-        self.band("Education")
-        text = (
-            "<b>Jagiellonian University in Kraków</b> — Theoretical Computer Science. "
-            "Left after one semester (2013) to take the CTO role at CloudCab, New York."
+    def recognition(self):
+        self.section("Recognition & Community", with_rule=True)
+        body_style = style(8.9, 13.2, INK_SECONDARY)
+
+        for idx, (title, body, period) in enumerate(RECOGNITION):
+            self.c.setFont("Inter-SemiBold", 9.6)
+            self.c.setFillColor(INK_PRIMARY)
+            self.c.drawString(MARGIN_X, self.y, title)
+            self.right_text(period, "Inter", 8.6, INK_TERTIARY, self.y + 0.4)
+
+            self.y -= 5.8
+            p = Paragraph(body, body_style)
+            _, h = p.wrap(CONTENT_W - 56, 200)
+            p.drawOn(self.c, MARGIN_X, self.y - h)
+            self.y -= h + (16.5 if idx < len(RECOGNITION) - 1 else 10.0)
+
+    def background(self):
+        self.section("Background", with_rule=True)
+        bg_style = style(9.0, 13.6, INK_SECONDARY)
+
+        # Align first paragraph baseline cleanly with section spacing
+        self.y += 9.8
+        edu = (
+            "<font name='Inter-Medium' color='#1A1A1A'>Education:</font> "
+            "Studied Theoretical Computer Science at Jagiellonian University in Kraków "
+            "(left after one semester in 2013 to take the CTO role at CloudCab, New York)."
         )
-        self.para(text, P(9.5, 13.0, INK), TEXT_X, CONTENT_RIGHT - TEXT_X)
-        self.y -= 4
+        p1 = Paragraph(edu, bg_style)
+        _, h1 = p1.wrap(CONTENT_W, 200)
+        p1.drawOn(self.c, MARGIN_X, self.y - h1)
+        self.y -= h1 + 6.0
 
-    def other(self):
-        self.band("Other")
         interests = (
-            "<b>Interests:</b> Fusion jazz, drums &amp; percussion (17 years), recording studio owner, "
+            "<font name='Inter-Medium' color='#1A1A1A'>Outside software:</font> "
+            "Fusion jazz, drums &amp; percussion (17 years), recording studio owner, "
             "indie games, nutrition, psychology, coffee."
         )
-        self.para(interests, P(9.5, 13.0, INK), TEXT_X, CONTENT_RIGHT - TEXT_X)
+        p2 = Paragraph(interests, bg_style)
+        _, h2 = p2.wrap(CONTENT_W, 200)
+        p2.drawOn(self.c, MARGIN_X, self.y - h2)
+        self.y -= h2
 
     def consent(self):
         text = (
@@ -429,36 +454,36 @@ class CV:
             "by anyone who receives this document for the sole purpose of considering my application "
             "for employment opportunities."
         )
-        style = P(7.4, 9.2, MUTED, font="Carlito-Italic")
-        p = Paragraph(text, style)
-        _w, h = p.wrap(CONTENT_RIGHT - TEXT_X, 200)
-        if self.y < h + 14:
-            self.new_page()
-        self.y -= 6
-        self.c.setStrokeColor(BAND)
-        self.c.setLineWidth(0.5)
-        self.c.line(TEXT_X, self.y + 5, CONTENT_RIGHT - 6, self.y + 5)
-        p.drawOn(self.c, TEXT_X, max(8.0, self.y - h))
-        self.y -= h
+        c_style = style(7.3, 10.0, INK_TERTIARY, font="Inter-Italic")
+        p = Paragraph(text, c_style)
+        _, h = p.wrap(CONTENT_W - 110, 100)
+        footer_y = 22.0
+        self.hairline(footer_y + h + 9.0)
+        p.drawOn(self.c, MARGIN_X, footer_y + 1.5)
 
     def build(self):
         self.header()
         self.profile()
-        self.expertise()
-        self.work()
+        self.experience()
         self.projects()
-        self.education()
-        self.other()
+        self.expertise()
+        self.recognition()
+        self.background()
         self.consent()
+        self._draw_page_footer()
         self.c.save()
 
 
 def main():
     register_fonts()
-    CV(OUT).build()
-    JUNE.write_bytes(OUT.read_bytes())
-    print(f"Wrote {OUT}")
+    MinimalCV(OUT).build()
+    pdf_bytes = OUT.read_bytes()
+    JUNE.write_bytes(pdf_bytes)
+    PUBLIC_OUT.parent.mkdir(parents=True, exist_ok=True)
+    PUBLIC_OUT.write_bytes(pdf_bytes)
+    print(f"Wrote {OUT} ({len(pdf_bytes):,} bytes)")
     print(f"Updated {JUNE}")
+    print(f"Synced {PUBLIC_OUT}")
 
 
 if __name__ == "__main__":
