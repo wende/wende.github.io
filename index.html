@@ -2,109 +2,48 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <title>Krzysztof Wende | Software Engineer & Distributed Systems Architect</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100;400;700&family=Manrope:wght@200;300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700&family=Montserrat:wght@400&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#FCFCFC" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="canonical" href="https://wende.github.io/" />
+    <title>Krzysztof Wende</title>
+    <meta
+      name="description"
+      content="Krzysztof Wende: Building agentic AI infrastructure and developer tools, backed by 13 years of commercial experience in distributed systems, Elixir, and real-time telemetry."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://wende.github.io/" />
+    <meta property="og:title" content="Krzysztof Wende" />
+    <meta
+      property="og:description"
+      content="Building agentic AI infrastructure and developer tools, backed by 13 years of commercial experience in distributed systems, Elixir, and real-time telemetry across 20+ countries."
+    />
+    <meta property="og:image" content="https://wende.github.io/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Krzysztof Wende: Agentic AI infrastructure and distributed systems" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Krzysztof Wende" />
+    <meta
+      name="twitter:description"
+      content="Building agentic AI infrastructure and developer tools, backed by 13 years of commercial experience in distributed systems, Elixir, and real-time telemetry across 20+ countries."
+    />
+    <meta name="twitter:image" content="https://wende.github.io/og-image.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400..800;1,14..32,400..800&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
     <style>
-      /* Hide TreeLocatorJS button on main CV (still shown in /treelocatorjs demo via !important override) */
-      #locatorjs-wrapper { display: none; }
-
-      /* Custom scrollbar for webkit */
-      ::-webkit-scrollbar {
-        width: 8px;
-      }
-      ::-webkit-scrollbar-track {
-        background: #F0EEE9;
-      }
-      ::-webkit-scrollbar-thumb {
-        background: #D4D4D4;
-        border-radius: 4px;
-      }
-      ::-webkit-scrollbar-thumb:hover {
-        background: #A3A3A3;
-      }
-
-      /* Animated Alphabet CSS */
-      :root {
-        --delay-step: 0.08s;
-      }
-
-      .animated-heading {
-        line-height: 1;
-      }
-
-      .animated-heading .letter text {
-        stroke: currentColor;
-        stroke-width: 2px;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-        stroke-dasharray: 320;
-        stroke-dashoffset: 320;
-        fill: none;
-        opacity: 0; /* Hide initially */
-      }
-
-      .animated-heading.is-visible .letter text {
-        opacity: 1;
-        animation: draw 1.8s ease forwards;
-        animation-delay: calc(var(--order) * var(--delay-step));
-      }
-
-      .animated-heading.is-visible .letter .stroke-pass-2 {
-        opacity: 0.55;
-        animation-delay: calc(var(--order) * var(--delay-step) + 0.15s);
-      }
-
-      .animated-heading.is-visible .letter .stroke-pass-3 {
-        opacity: 0.25;
-        animation-delay: calc(var(--order) * var(--delay-step) + 0.3s);
-      }
-
-      .animated-heading .fill-band {
-        fill: currentColor;
-        /* Use explicit SVG coordinates instead of transform-box: fill-box (Safari compat) */
-        /* Rect is at x=-55 y=-20 w=180 h=160, so left-center = (-55, 60) */
-        transform-origin: -55px 60px;
-        transform: scaleX(0);
-        opacity: 0;
-      }
-
-      .animated-heading.is-visible .fill-band {
-        opacity: 0.75;
-        animation: sweep 1.4s cubic-bezier(0.33, 1, 0.68, 1) forwards;
-        animation-delay: calc(var(--order) * var(--delay-step) + 0.35s);
-      }
-
-      .animated-heading.is-visible .fill-band.fill-2 {
-        opacity: 0.85;
-        animation-duration: 1.6s;
-        animation-delay: calc(var(--order) * var(--delay-step) + 0.5s);
-      }
-
-      .animated-heading.is-visible .fill-band.fill-3 {
-        opacity: 0.95;
-        animation-duration: 1.8s;
-        animation-delay: calc(var(--order) * var(--delay-step) + 0.7s);
-      }
-
-      @keyframes draw {
-        to {
-          stroke-dashoffset: 0;
-        }
-      }
-
-      @keyframes sweep {
-        to {
-          transform: scaleX(1);
-        }
+      /* Hide TreeLocatorJS button on main portfolio (still shown in /treelocatorjs demo via !important override) */
+      #locatorjs-wrapper {
+        display: none;
       }
     </style>
-</head>
-  <body class="bg-off-white antialiased" style="color: #4E4E4E;">
+  </head>
+  <body class="bg-canvas text-ink-primary antialiased">
     <div id="root"></div>
-<script type="module" src="/index.tsx"></script>
-</body>
+    <script type="module" src="/index.tsx"></script>
+  </body>
 </html>

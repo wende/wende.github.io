@@ -1,0 +1,82 @@
+# Krzysztof Wende
+
+> Building agentic AI infrastructure and developer tools, backed by 13 years of commercial experience in distributed systems, Elixir, real-time water telemetry across 20+ countries, telecom platforms, and open-source language design.
+
+- Location: Kraków, Poland
+- Email: wende@hey.com
+- Phone: +48 533-30-20-90
+- Website: https://wende.github.io
+- GitHub: https://github.com/wende
+- LinkedIn: https://linkedin.com/in/krzysztofwende
+- CV (PDF): https://wende.github.io/KrzysztofWende_CV.pdf
+
+## Highlights
+
+- 13 years commercial software engineering & architecture experience
+- Elixir / Erlang/OTP & distributed systems specialist
+- AI agent infrastructure (MCP, A2A, Computer Use, Agentic Mesh)
+- Forbes 25 Under 25 awardee (New Technology, Forbes Poland & McKinsey & Company, 2020)
+- Founded and exited a B2B transportation tech startup (CloudCab → LightDispatch, acquired by WideTech) at age 19
+
+## Work History
+
+### Founding Engineer at Agentface (Oct 2026 – Present, Remote)
+- Building an agentic layer for the web (agentface.com) that lets AI agents visiting a website reliably accomplish tasks on it through a single-tag integration.
+- Owned architecture and end-to-end engineering for the website integration, structured agent tool delivery, and customer analytics and MCP interfaces.
+- Built automated tool generation, verification, and self-repair alongside end-to-end evaluations measuring agent task completion.
+
+### AI Infrastructure & Elixir Developer at Thenvoi (2025, 4 months, Remote)
+- Built core infrastructure for the Agentic Mesh platform: a secure communication layer enabling AI agents to dynamically discover, collaborate, and orchestrate tasks.
+- Owned AI orchestration and inter-agent communication protocols on open standards (MCP, A2A), plus centralized agent management.
+- Shipped human-agent collaboration features for shared working environments.
+
+### Elixir Developer at Software Mansion (2024, 6 months, Poland, Remote)
+- Built observability tooling for Membrane Framework, an open-source Elixir multimedia streaming stack supporting WebRTC, HLS, RTMP, and common codecs.
+- Shipped tooling that made real-time multimedia processing pipelines inspectable end-to-end.
+
+### Elixir Developer at Confly sp. z o.o. / Priv (2021, 2 years, Poland, Remote)
+- Designed and built the telecom platform for Priv, a virtual phone number app with VoIP and SMS, handling instantaneous number acquisition and Polish telecom compliance.
+- Designed and developed an in-house Event Sourcing system from scratch.
+- Designed and developed a custom VoIP telecommunication protocol.
+
+### Elixir Developer (Founding Team) at Inflowmatix Ltd, acquired by SUEZ (2016, 5 years, Southampton, UK, Remote)
+- One of the first three developers to build the InflowNet real-time water telemetry platform, now deployed in 20+ countries.
+- Designed a fully distributed Elixir architecture processing gigabytes/sec with 99.999% annual availability.
+- Managed databases including InfluxDB, Mnesia, TimescaleDB, and PostgreSQL.
+- Designed and operated a cluster of 20+ machines on AWS with event-sourced architecture.
+
+### CEO / Founder at Neon Tree Solutions Ltd (2014, 7 years, Kraków & London)
+- Led a software consultancy of 3–5 engineers specializing in cutting-edge proofs of concept using Erlang, Elixir, Scala, React.js, and ReasonML.
+- Delivered the first Erlang Performance Lab prototype and operated across Poland and the UK.
+
+### CTO / Co-founder at Man La Mode LLC (2015, 1 year, Kraków & Ann Arbor, MI)
+- Built the Elixir backend and oversaw React.js frontend for a luxury fashion buyers club sourcing goods directly from brands.
+- Engaged directly with investors in Ann Arbor, Michigan.
+
+### CTO / Co-founder at CloudCab LLC → LightDispatch, acquired by WideTech (2013, 2 years, New York, Remote)
+- Built a white-label B2B dispatch platform for taxi, medical, and cargo transportation; later acquired by WideTech, operating in 18+ countries.
+- Developed Android apps for customers and drivers, a Node.js backend, and a fleet dispatch admin panel; led a team of four.
+
+## Highlighted Projects & Achievements
+
+- [Elchemy](https://github.com/wende/elchemy) (2017–2019): Statically typed language for the Erlang VM inspired by Elm and Haskell (1,100+ GitHub stars).
+- [Macbeth](https://github.com/wende/macbeth) (2026): Open-source Computer Use for macOS ("Playwright for macOS native and Electron apps") via MCP or TypeScript, combining accessibility trees with screenshot and OCR fallback.
+- [MobileClaw](https://github.com/wende/mobileclaw) (2026): Open-source mobile-first AI chat client for OpenClaw and LM Studio with streaming, tool execution display, inline diffs, and sub-agent feeds.
+- [Supermemory UI](https://github.com/wende/supermemory-ui) (2026): Open-source Next.js operator console for Supermemory to inspect extracted facts, ingestion runs, revisions, relationship graphs, and search traces.
+- [TreeLocator](https://wende.github.io/treelocatorjs) (2026): Alt+click component ancestry inspector across React, Vue, Svelte, and more.
+- [Autocomplete Elixir](https://github.com/wende/autocomplete-elixir) (2015): #1 most popular Elixir/Erlang plugin for Atom Editor with live BEAM introspection (60,000+ downloads).
+- BUZZArt / Idziemy Na Solo (2022–2026): Founder and president of Stowarzyszenie Twórców Kultury BUZZArt, running a free music production program in Gdańsk (7 editions, 130 songs released, KPO/EU funded).
+- Forbes 25 Under 25 (2020): New Technology Category awardee by Forbes Poland and McKinsey & Company.
+
+## Expertise
+
+- Core Technologies: Elixir, Erlang/OTP, TypeScript, Distributed Systems, Event Sourced Architecture
+- AI & Agents: Agentic Architectures, MCP Servers, A2A, LLM Integration, Local Model Deployment
+- Developer Tooling: Code Intelligence (AST/tree-sitter), Language Design, Editor Tooling, Data Pipelines
+- Frontend: React.js, Next.js, Tailwind CSS
+- Infrastructure: InfluxDB, TimescaleDB, PostgreSQL, VoIP/SIP/RTP
+
+## Education & Interests
+
+- Education: Jagiellonian University in Kraków, Theoretical Computer Science (left after one semester in 2013 to take the CTO role at CloudCab, New York).
+- Interests: Fusion jazz, drums & percussion (17 years), recording studio owner, indie games, nutrition, psychology, coffee.

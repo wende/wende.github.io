@@ -1,14 +1,40 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowUp, Check, Maximize2, Minimize2, RotateCcw, Send, Square, X } from 'lucide-react';
-import { useBoringMode } from '../boringMode';
+import { ArrowRight, Check, RotateCcw, Send, Square, X } from 'lucide-react';
 import { MAX_MESSAGE_CHARS } from '../chat/api';
 import { Markdown } from '../chat/markdown';
 import { ChatFailure, ChatMessage, ToolCall, useChat } from '../chat/useChat';
 
-const GREETING = `Hi. I'm **Wende** — or rather, my *digital simulacrum*.
+const GREETING_FULL = `Hi. I'm **Wende**, or rather, my *digital simulacrum*.
 
-Feel free to chat with me. I'll try to reply better than the real person.`;
+Ask me anything about my work, projects, or leave a note for the real me.`;
+
+// Tokenize greeting into atomic markdown-safe words/breaks so it speaks in smoothly.
+const GREETING_CHUNKS: string[] = [
+  'Hi.',
+  " I'm",
+  ' **Wende**,',
+  ' or',
+  ' rather,',
+  ' my',
+  ' *digital*',
+  ' *simulacrum*.',
+  '\n\nAsk',
+  ' me',
+  ' anything',
+  ' about',
+  ' my',
+  ' work,',
+  ' projects,',
+  ' or',
+  ' leave',
+  ' a',
+  ' note',
+  ' for',
+  ' the',
+  ' real',
+  ' me.',
+];
 
 const SUGGESTIONS = [
   'What are you working on now?',
@@ -21,8 +47,10 @@ const SUGGESTIONS = [
 const MOBILE_QUERY = '(max-width: 639px)';
 const COUNTER_FROM = MAX_MESSAGE_CHARS - 400;
 
-function useMediaQuery(query: string) {
-  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
+export function useMediaQuery(query: string) {
+  const [matches, setMatches] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia(query).matches : false
+  );
   useEffect(() => {
     const mq = window.matchMedia(query);
     const on = () => setMatches(mq.matches);
@@ -32,40 +60,20 @@ function useMediaQuery(query: string) {
   return matches;
 }
 
-/** Visible viewport height, so the phone sheet shrinks above the keyboard. */
-function useVisualViewportHeight(active: boolean) {
-  const [h, setH] = useState<number | null>(null);
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!active || !vv) return;
-    const on = () => setH(vv.height);
-    on();
-    vv.addEventListener('resize', on);
-    return () => vv.removeEventListener('resize', on);
-  }, [active]);
-  return active ? h : null;
-}
-
-const MessageIcon: React.FC<{ className?: string; style?: React.CSSProperties }> = ({ className, style }) => (
-  <svg className={className} style={style} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="square" strokeLinejoin="miter">
-    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-  </svg>
-);
-
-const Speaker: React.FC<{ who: 'you' | 'me'; note?: string }> = ({ who, note }) => (
-  <div className={`chat-mono flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-gray-400 mb-2 ${who === 'you' ? 'justify-end' : ''}`}>
-    {who === 'me' && <span className="w-1.5 h-1.5 bg-ink" />}
-    <span>{who === 'me' ? 'Wende' : 'You'}</span>
-    {note && <span className="text-gray-500">· {note}</span>}
-  </div>
-);
-
 const TOOL_COPY: Record<string, { label: string } & Record<ToolCall['state'], React.ReactNode>> = {
   save_question: {
     label: 'Note to the real me',
     start: 'Sending it to my phone…',
     ok: 'Delivered. The real me will see it.',
-    error: <>Didn't go through. Ask me to try again, or email <a className="chat-link" href="mailto:wende@hey.com">wende@hey.com</a>.</>,
+    error: (
+      <>
+        Didn’t go through. Ask me to try again, or email{' '}
+        <a className="minimal-link font-semibold text-black" href="mailto:wende@hey.com">
+          wende@hey.com
+        </a>
+        .
+      </>
+    ),
   },
 };
 
@@ -74,60 +82,106 @@ const ToolStatus: React.FC<{ tool: ToolCall }> = ({ tool }) => {
     label: tool.name.replace(/_/g, ' '),
     start: 'Working on it…',
     ok: 'Done.',
-    error: "That didn't work.",
+    error: 'That didn’t work.',
   };
-  const badge = { start: 'sending', ok: 'sent', error: 'failed' }[tool.state];
+  const badge = { start: 'Sending', ok: 'Sent', error: 'Failed' }[tool.state];
+
   return (
-    <div
+    <motion.div
       aria-live="polite"
-      className={`chat-tool relative my-4 flex items-center gap-3 overflow-hidden border bg-white py-2.5 pl-2.5 pr-3 ${
-        tool.state === 'error' ? 'border-gray-300 border-dashed' : 'border-gray-200'
+      initial={{ opacity: 0, y: 6, filter: 'blur(3px)' }}
+      animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+      className={`relative my-4 flex items-center gap-3 overflow-hidden rounded-xl border bg-white px-3.5 py-2.5 ${
+        tool.state === 'error' ? 'border-dashed border-[#D0D0D0]' : 'border-[#E6E6E6]'
       }`}
     >
       <span
-        className={`flex h-8 w-8 shrink-0 items-center justify-center ${
-          tool.state === 'ok' ? 'bg-ink text-white' : tool.state === 'error' ? 'border border-gray-300 text-gray-500' : 'bg-off-white text-ink'
+        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+          tool.state === 'ok'
+            ? 'bg-[#0A0A0A] text-white'
+            : tool.state === 'error'
+              ? 'border border-[#D0D0D0] bg-canvas text-ink-secondary'
+              : 'border border-[#E6E6E6] bg-canvas text-[#0A0A0A]'
         }`}
       >
-        {tool.state === 'start' && <Send size={14} strokeWidth={2.25} className="chat-tool-send" />}
-        {tool.state === 'ok' && <Check size={15} strokeWidth={2.75} />}
-        {tool.state === 'error' && <X size={15} strokeWidth={2.5} />}
+        {tool.state === 'start' && <Send size={12.5} strokeWidth={2} className="chat-tool-send" />}
+        {tool.state === 'ok' && <Check size={13.5} strokeWidth={2.5} />}
+        {tool.state === 'error' && <X size={13.5} strokeWidth={2.2} />}
       </span>
+
       <div className="min-w-0 flex-1">
-        <div className="chat-mono flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.18em] text-gray-400">
-          <span className="truncate">{copy.label}</span>
-          <span className={tool.state === 'ok' ? 'text-ink' : ''}>{badge}</span>
+        <div className="flex items-baseline justify-between gap-2 text-[12px]">
+          <span className="truncate font-medium text-ink-secondary">{copy.label}</span>
+          <span
+            className={`shrink-0 tabular-nums ${
+              tool.state === 'ok' ? 'font-semibold text-[#0A0A0A]' : 'text-ink-tertiary'
+            }`}
+          >
+            {badge}
+          </span>
         </div>
-        <p className="mt-0.5 text-[13px] leading-snug text-ink">{copy[tool.state]}</p>
+        <p className="mt-0.5 text-[14px] font-medium leading-snug text-[#0A0A0A]">
+          {copy[tool.state]}
+        </p>
       </div>
+
       {tool.state === 'start' && <span className="chat-tool-progress" />}
-    </div>
+    </motion.div>
   );
 };
 
 const Thinking = () => (
-  <div className="chat-thinking flex gap-1.5 py-2" aria-label="Writing an answer">
-    <span /><span /><span />
-  </div>
+  <motion.div
+    key="thinking"
+    initial={{ opacity: 0, filter: 'blur(3px)' }}
+    animate={{ opacity: 1, filter: 'blur(0px)' }}
+    exit={{ opacity: 0, filter: 'blur(3px)' }}
+    transition={{ duration: 0.22 }}
+    className="chat-thinking flex items-center gap-2 py-2.5"
+    aria-label="Writing an answer"
+  >
+    <span />
+    <span />
+    <span />
+  </motion.div>
 );
 
-const Turn: React.FC<{ m: ChatMessage; failure: ChatFailure | null }> = ({ m, failure }) => {
+const Turn: React.FC<{
+  m: ChatMessage;
+  failure: ChatFailure | null;
+  animate: boolean;
+}> = ({ m, failure, animate }) => {
+  const reduceMotion = useReducedMotion();
+
   if (m.role === 'user') {
     const undelivered = m.status === 'failed' && failure?.kind !== 'stream';
     return (
-      <div className="flex flex-col items-end">
-        <Speaker who="you" note={undelivered ? 'not sent' : undefined} />
-        <div
-          className={`max-w-[88%] bg-off-white px-4 py-2.5 text-[15px] leading-relaxed text-charcoal whitespace-pre-wrap break-words ${
-            undelivered ? 'opacity-60' : ''
+      <motion.div
+        initial={
+          animate && !reduceMotion
+            ? { opacity: 0, y: 6, filter: 'blur(4px)' }
+            : false
+        }
+        animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+        transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+        className="border-t border-hairline/90 pt-6"
+      >
+        <p
+          className={`text-[15px] leading-relaxed text-ink-secondary whitespace-pre-wrap break-words ${
+            undelivered ? 'opacity-55' : ''
           }`}
         >
-          {m.content}
-        </div>
-      </div>
+          <span className="mr-2 font-[450] text-ink-tertiary">You</span>
+          <span>{m.content}</span>
+          {undelivered && <span className="ml-2 text-[12.5px] text-ink-tertiary">· not sent</span>}
+        </p>
+      </motion.div>
     );
   }
+
   const streaming = m.status === 'streaming';
+  const wordFade = animate && !reduceMotion;
   // Split the answer at each tool call so its status sits where it happened.
   const tools = [...(m.tools ?? [])].sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
   const parts: React.ReactNode[] = [];
@@ -135,20 +189,23 @@ const Turn: React.FC<{ m: ChatMessage; failure: ChatFailure | null }> = ({ m, fa
   tools.forEach((t, i) => {
     const at = Math.min(t.at ?? 0, m.content.length);
     const text = m.content.slice(from, at);
-    if (text.trim()) parts.push(<Markdown key={`t${i}`} text={text} />);
+    if (text.trim()) parts.push(<Markdown key={`t${i}`} text={text} animate={wordFade} />);
     parts.push(<ToolStatus key={`tool${i}`} tool={t} />);
     from = at;
   });
   const tail = m.content.slice(from);
   const waiting = streaming && !tail.trim() && !tools.some((t) => t.state === 'start');
+
   return (
-    <div>
-      <Speaker who="me" note={m.status === 'failed' ? 'cut off' : undefined} />
-      <div className={m.status === 'failed' ? 'opacity-70' : ''}>
+    <div className={m.status === 'failed' ? 'opacity-65' : ''}>
+      {m.status === 'failed' && (
+        <p className="mb-1.5 text-[12.5px] font-medium text-ink-tertiary">Cut off</p>
+      )}
+      <div>
         {parts}
-        {tail.trim() && <Markdown text={tail} streaming={streaming} />}
+        {tail.trim() && <Markdown text={tail} streaming={streaming} animate={wordFade} />}
       </div>
-      {waiting && <Thinking />}
+      <AnimatePresence>{waiting && <Thinking />}</AnimatePresence>
     </div>
   );
 };
@@ -158,50 +215,101 @@ function failureCopy(f: ChatFailure, secondsLeft: number): { title: string; body
     case 'rate_limited':
       return {
         title: 'One moment.',
-        body: secondsLeft > 0
-          ? <>I've had a lot of questions in a short time. You can try again in <span className="chat-mono">{secondsLeft}s</span>.</>
-          : <>I've had a lot of questions in a short time. It should be fine to try again now.</>,
+        body:
+          secondsLeft > 0 ? (
+            <>
+              I’ve had a lot of questions in a short time. Try again in{' '}
+              <span className="tabular-nums font-semibold text-[#0A0A0A]">{secondsLeft}s</span>.
+            </>
+          ) : (
+            <>I’ve had a lot of questions in a short time. It should be fine to try again now.</>
+          ),
       };
     case 'unavailable':
       return {
-        title: "I'm offline for a moment.",
-        body: <>The part of me that answers can't be reached right now. Your message is kept here — try again in a minute, or write to the real me at <a className="chat-link" href="mailto:wende@hey.com">wende@hey.com</a>.</>,
+        title: 'I’m offline for a moment.',
+        body: (
+          <>
+            The part of me that answers can’t be reached right now. Your message is kept here. Try
+            again in a minute, or write to the real me at{' '}
+            <a className="minimal-link font-semibold text-black" href="mailto:wende@hey.com">
+              wende@hey.com
+            </a>
+            .
+          </>
+        ),
       };
     case 'bad_request':
       return f.code === 'message_too_long'
-        ? { title: 'That one is a bit long.', body: <>Messages can be up to {MAX_MESSAGE_CHARS.toLocaleString('en')} characters. Edit it down and send it again.</> }
-        : { title: "I couldn't take that message.", body: <>{f.message || 'Something about it was rejected.'} Edit it and send it again.</> };
+        ? {
+            title: 'That one is a bit long.',
+            body: (
+              <>
+                Messages can be up to {MAX_MESSAGE_CHARS.toLocaleString('en')} characters. Edit it
+                down and send it again.
+              </>
+            ),
+          }
+        : {
+            title: 'I couldn’t take that message.',
+            body: (
+              <>
+                {f.message || 'Something about it was rejected.'} Edit it and send it again.
+              </>
+            ),
+          };
     case 'stream':
-      return { title: 'I lost my train of thought.', body: <>The answer stopped partway. Ask again and I'll start over.</> };
+      return {
+        title: 'I lost my train of thought.',
+        body: <>The answer stopped partway. Ask again and I’ll start over.</>,
+      };
     default:
-      return { title: "Couldn't reach me.", body: <>The connection seems to have dropped. Check you're online and try again.</> };
+      return {
+        title: 'Couldn’t reach me.',
+        body: <>The connection seems to have dropped. Check you’re online and try again.</>,
+      };
   }
 }
 
-const FailureNotice: React.FC<{ failure: ChatFailure; onRetry: () => void; onEdit: () => void }> = ({ failure, onRetry, onEdit }) => {
+const FailureNotice: React.FC<{
+  failure: ChatFailure;
+  onRetry: () => void;
+  onEdit: () => void;
+}> = ({ failure, onRetry, onEdit }) => {
   const [now, setNow] = useState(Date.now());
   const secondsLeft = failure.retryAt ? Math.max(0, Math.ceil((failure.retryAt - now) / 1000)) : 0;
+
   useEffect(() => {
     if (!secondsLeft) return;
     const t = setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(t);
   }, [secondsLeft > 0]);
+
   const { title, body } = failureCopy(failure, secondsLeft);
   const editFirst = failure.kind === 'bad_request';
+
   return (
-    <div role="status" className="border border-gray-200 bg-off-white/60 px-4 py-3.5">
-      <p className="text-sm font-semibold text-charcoal">{title}</p>
-      <p className="mt-1 text-sm leading-relaxed text-gray-600">{body}</p>
+    <motion.div
+      role="status"
+      initial={{ opacity: 0, y: 6, filter: 'blur(4px)' }}
+      animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+      className="rounded-xl border border-[#E6E6E6] bg-white px-4 py-3.5"
+    >
+      <p className="text-[15px] font-bold tracking-[-0.015em] text-[#0A0A0A]">{title}</p>
+      <p className="mt-1 text-[14px] leading-relaxed text-ink-secondary">{body}</p>
       <div className="mt-3 flex items-center gap-4">
         {!editFirst && (
           <button
             type="button"
             onClick={onRetry}
             disabled={secondsLeft > 0}
-            className="chat-mono inline-flex items-center gap-2 bg-ink px-3 py-2 text-[11px] uppercase tracking-[0.15em] text-white transition-colors hover:bg-charcoal disabled:cursor-not-allowed disabled:bg-gray-300"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#0A0A0A] px-3.5 py-1.5 text-[13px] font-medium text-canvas transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:bg-[#D4D4D4]"
           >
-            <RotateCcw size={12} strokeWidth={2.5} />
-            {secondsLeft > 0 ? `Wait ${secondsLeft}s` : 'Try again'}
+            <RotateCcw size={12.5} strokeWidth={2} />
+            <span className="tabular-nums">
+              {secondsLeft > 0 ? `Wait ${secondsLeft}s` : 'Try again'}
+            </span>
           </button>
         )}
         <button
@@ -209,88 +317,109 @@ const FailureNotice: React.FC<{ failure: ChatFailure; onRetry: () => void; onEdi
           onClick={onEdit}
           className={
             editFirst
-              ? 'chat-mono bg-ink px-3 py-2 text-[11px] uppercase tracking-[0.15em] text-white hover:bg-charcoal'
-              : 'chat-mono text-[11px] uppercase tracking-[0.15em] text-gray-500 underline-offset-4 hover:text-ink hover:underline'
+              ? 'cursor-pointer rounded-lg bg-[#0A0A0A] px-3.5 py-1.5 text-[13px] font-medium text-canvas transition-opacity hover:opacity-85'
+              : 'minimal-link-muted cursor-pointer text-[13px]'
           }
         >
           Edit message
         </button>
       </div>
-    </div>
+    </motion.div>
   );
 };
 
-const IconButton: React.FC<React.ButtonHTMLAttributes<HTMLButtonElement> & { label: string }> = ({ label, children, className = '', ...rest }) => (
-  <button
-    type="button"
-    aria-label={label}
-    title={label}
-    className={`flex h-8 w-8 items-center justify-center text-gray-400 transition-colors hover:bg-off-white hover:text-ink ${className}`}
-    {...rest}
-  >
-    {children}
-  </button>
-);
+export interface UseAskControllerOptions {
+  isAsk: boolean;
+  keyboardOpen: boolean;
+  onEnterAsk: () => void;
+  onExitAsk: () => void;
+}
 
-export const AskAboutMe: React.FC = () => {
-  const { boring } = useBoringMode();
+export function useAskController({
+  isAsk,
+  keyboardOpen,
+  onEnterAsk,
+  onExitAsk,
+}: UseAskControllerOptions) {
   const reduceMotion = useReducedMotion();
-  const calm = boring || !!reduceMotion;
   const isMobile = useMediaQuery(MOBILE_QUERY);
-  const [open, setOpen] = useState(false);
-  const [expanded, setExpanded] = useState(false);
-  const [draft, setDraft] = useState('');
-  const [confirmReset, setConfirmReset] = useState(false);
   const chat = useChat();
   const { messages, failure, streaming } = chat;
+
+  const [draft, setDraft] = useState('');
+  const [confirmReset, setConfirmReset] = useState(false);
+
+  const hydratedIdsRef = useRef<Set<string> | null>(null);
+  if (hydratedIdsRef.current === null) {
+    hydratedIdsRef.current = new Set(messages.map((m) => m.id));
+  }
+
+  const hadInitialMessages = hydratedIdsRef.current.size > 0;
+  const [greetingCount, setGreetingCount] = useState<number>(() =>
+    hadInitialMessages || reduceMotion ? GREETING_CHUNKS.length : 0
+  );
+
+  // Start speaking the greeting when entering /ask cleanly with no existing messages.
+  const prevIsAskRef = useRef(isAsk);
+  useEffect(() => {
+    const justEnteredAsk = isAsk && !prevIsAskRef.current;
+    prevIsAskRef.current = isAsk;
+    if (isAsk) {
+      window.dispatchEvent(new CustomEvent('chat-opened'));
+    }
+    if (justEnteredAsk && messages.length === 0 && !reduceMotion) {
+      setGreetingCount(0);
+    }
+  }, [isAsk, messages.length, reduceMotion]);
+
+  useEffect(() => {
+    if (!isAsk || greetingCount >= GREETING_CHUNKS.length) return;
+    const isStart = greetingCount === 0;
+    const isParagraphBreak = GREETING_CHUNKS[greetingCount]?.startsWith('\n\n');
+    const delay = isStart ? 380 : isParagraphBreak ? 170 : 34;
+    const timer = window.setTimeout(() => {
+      setGreetingCount((c) => Math.min(c + 1, GREETING_CHUNKS.length));
+    }, delay);
+    return () => window.clearTimeout(timer);
+  }, [isAsk, greetingCount]);
+
+  const greetingDone = greetingCount >= GREETING_CHUNKS.length;
+  const visibleGreeting =
+    messages.length > 0 || reduceMotion
+      ? GREETING_FULL
+      : GREETING_CHUNKS.slice(0, greetingCount).join('');
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const stickToBottom = useRef(true);
-  const vvh = useVisualViewportHeight(open && isMobile);
 
-  const toggle = useCallback(() => {
-    setOpen((o) => {
-      if (!o) window.dispatchEvent(new CustomEvent('chat-opened'));
-      return !o;
-    });
+  // If landing directly on /ask on desktop, focus the composer smoothly.
+  useEffect(() => {
+    if (isAsk && !isMobile && document.activeElement !== inputRef.current) {
+      const t = window.setTimeout(() => inputRef.current?.focus(), 180);
+      return () => window.clearTimeout(t);
+    }
+  }, [isAsk, isMobile]);
+
+  const onTranscriptScroll = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 64;
   }, []);
 
-  // Escape closes; on phones the page behind the sheet shouldn't scroll.
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
-    window.addEventListener('keydown', onKey);
-    const prevOverflow = document.body.style.overflow;
-    if (isMobile) document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [open, isMobile]);
-
-  useEffect(() => {
-    if (open && !isMobile) requestAnimationFrame(() => inputRef.current?.focus());
-  }, [open, isMobile]);
-
-  // Follow the answer as it streams, unless the reader has scrolled up.
   useLayoutEffect(() => {
     const el = scrollRef.current;
-    if (el && stickToBottom.current) el.scrollTop = el.scrollHeight;
-  }, [messages, failure, open, expanded]);
+    if (isAsk && el && messages.length > 0 && stickToBottom.current) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }, [isAsk, messages, failure, keyboardOpen]);
 
-  const onScroll = () => {
-    const el = scrollRef.current;
-    if (el) stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
-  };
-
-  // Grow the composer with its content, up to a few lines.
   useLayoutEffect(() => {
     const el = inputRef.current;
     if (!el) return;
     el.style.height = 'auto';
     el.style.height = `${Math.min(el.scrollHeight, 144)}px`;
-  }, [draft, open]);
+  }, [draft, isAsk]);
 
   useEffect(() => {
     if (!confirmReset) return;
@@ -298,227 +427,385 @@ export const AskAboutMe: React.FC = () => {
     return () => clearTimeout(t);
   }, [confirmReset]);
 
-  const submit = (text = draft) => {
-    stickToBottom.current = true;
-    if (chat.send(text)) setDraft('');
-  };
+  const blurAndExit = useCallback(() => {
+    inputRef.current?.blur();
+    onExitAsk();
+  }, [onExitAsk]);
 
-  const onStop = () => {
+  // Allow Escape from anywhere inside /ask to return to `/` while preserving any draft
+  // and restoring focus to the home bar on desktop.
+  useEffect(() => {
+    if (!isAsk) return;
+    const onWindowKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return;
+      e.preventDefault();
+      if (confirmReset) {
+        setConfirmReset(false);
+        return;
+      }
+      if (isMobile) {
+        inputRef.current?.blur();
+      }
+      onExitAsk();
+      if (!isMobile) {
+        requestAnimationFrame(() => inputRef.current?.focus());
+      }
+    };
+    window.addEventListener('keydown', onWindowKeyDown);
+    return () => window.removeEventListener('keydown', onWindowKeyDown);
+  }, [isAsk, confirmReset, isMobile, onExitAsk]);
+
+  const handleHomeActivate = useCallback(
+    (e: React.MouseEvent<HTMLLabelElement>) => {
+      if (isAsk) return;
+      if ((e.target as HTMLElement | null)?.closest('button')) return;
+      onEnterAsk();
+    },
+    [isAsk, onEnterAsk]
+  );
+
+  const handleDraftChange = useCallback(
+    (next: string) => {
+      setDraft(next);
+      if (!isAsk && next.length > 0) {
+        onEnterAsk();
+      }
+    },
+    [isAsk, onEnterAsk]
+  );
+
+  const submit = useCallback(
+    (text?: string) => {
+      const value = text ?? draft;
+      stickToBottom.current = true;
+      if (!isAsk) onEnterAsk();
+      if (greetingCount < GREETING_CHUNKS.length) {
+        setGreetingCount(GREETING_CHUNKS.length);
+      }
+      if (chat.send(value)) setDraft('');
+    },
+    [draft, isAsk, onEnterAsk, greetingCount, chat]
+  );
+
+  const onStop = useCallback(() => {
     const restored = chat.stop();
     if (restored && !draft) setDraft(restored);
-  };
+  }, [chat, draft]);
 
-  const onEdit = () => {
+  const onEdit = useCallback(() => {
     const text = chat.takeBack();
     if (text != null) {
       setDraft(text);
       requestAnimationFrame(() => inputRef.current?.focus());
     }
-  };
+  }, [chat]);
 
-  const onReset = () => {
-    if (!confirmReset) { setConfirmReset(true); return; }
+  const onReset = useCallback(() => {
+    if (!confirmReset) {
+      setConfirmReset(true);
+      return;
+    }
     chat.reset();
+    hydratedIdsRef.current = new Set();
     setConfirmReset(false);
     setDraft('');
-    inputRef.current?.focus();
-  };
-
-  const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    // On touch keyboards Return makes a new line; the send button sends.
-    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && !isMobile) {
-      e.preventDefault();
-      if (!streaming) submit();
+    setGreetingCount(reduceMotion ? GREETING_CHUNKS.length : 0);
+    if (scrollRef.current) {
+      scrollRef.current.scrollTo({ top: 0, behavior: 'smooth' });
     }
+    if (!isMobile) inputRef.current?.focus();
+  }, [confirmReset, chat, reduceMotion, isMobile]);
+
+  const onKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+        if (!isAsk) {
+          e.preventDefault();
+          if (draft.trim() && !streaming) {
+            submit();
+          } else {
+            onEnterAsk();
+          }
+          return;
+        }
+        if (!isMobile) {
+          e.preventDefault();
+          if (!streaming) submit();
+        }
+      }
+    },
+    [isAsk, draft, isMobile, streaming, submit, onEnterAsk]
+  );
+
+  return {
+    isMobile,
+    reduceMotion: Boolean(reduceMotion),
+    messages,
+    failure,
+    streaming,
+    empty: messages.length === 0,
+    draft,
+    setDraft,
+    confirmReset,
+    visibleGreeting,
+    greetingDone,
+    animateGreeting: messages.length === 0 && !reduceMotion,
+    hydratedIdsRef,
+    scrollRef,
+    inputRef,
+    onTranscriptScroll,
+    handleHomeActivate,
+    handleDraftChange,
+    blurAndExit,
+    submit,
+    retry: chat.retry,
+    onStop,
+    onEdit,
+    onReset,
+    onKeyDown,
   };
+}
+
+export type AskController = ReturnType<typeof useAskController>;
+
+export const AskClearButton: React.FC<{ controller: AskController }> = ({ controller }) => {
+  if (controller.empty) return null;
+  return (
+    <button
+      type="button"
+      onClick={controller.onReset}
+      aria-label="Start over"
+      title="Start over"
+      className={`inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-[13px] transition-colors ${
+        controller.confirmReset
+          ? 'bg-[#0A0A0A] font-medium text-white'
+          : 'text-ink-tertiary hover:bg-[#F2F2F2] hover:text-ink-primary'
+      }`}
+    >
+      <RotateCcw size={13} strokeWidth={1.85} />
+      <span>{controller.confirmReset ? 'Clear chat?' : 'Clear'}</span>
+    </button>
+  );
+};
+
+export const AskTranscript: React.FC<{ controller: AskController }> = ({ controller }) => {
+  const {
+    reduceMotion,
+    scrollRef,
+    onTranscriptScroll,
+    visibleGreeting,
+    animateGreeting,
+    greetingDone,
+    empty,
+    submit,
+    messages,
+    failure,
+    hydratedIdsRef,
+    retry,
+    onEdit,
+  } = controller;
+
+  return (
+    <div
+      ref={scrollRef}
+      role="region"
+      aria-label="Conversation"
+      onScroll={onTranscriptScroll}
+      className="chat-root ask-scroll-pane min-h-0 flex-1 overflow-y-auto overscroll-y-contain"
+    >
+      <div className="mx-auto w-full max-w-[692px] px-6 pt-5 pb-6 sm:pt-10 sm:pb-10">
+        <div className="flex flex-col gap-6" role="log" aria-live="polite">
+          {/* Greeting animates smoothly in word-by-word */}
+          <div className="min-h-[96px]">
+            {visibleGreeting && <Markdown text={visibleGreeting} animate={animateGreeting} />}
+            <AnimatePresence>
+              {greetingDone && (
+                <motion.p
+                  key="disclaimer"
+                  initial={
+                    reduceMotion ? { opacity: 0 } : { opacity: 0, filter: 'blur(4px)', y: 4 }
+                  }
+                  animate={{ opacity: 1, filter: 'blur(0px)', y: 0 }}
+                  transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                  className="mt-3 text-[13.5px] font-normal text-ink-tertiary"
+                >
+                  AI answering as Krzysztof · responses can be inaccurate.
+                </motion.p>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* Suggestions sit cleanly in document flow below the greeting */}
+          <AnimatePresence>
+            {empty && greetingDone && (
+              <motion.ul
+                key="suggestions"
+                aria-label="Suggestions"
+                initial={
+                  reduceMotion ? { opacity: 0 } : { opacity: 0, y: 6, filter: 'blur(4px)' }
+                }
+                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                exit={
+                  reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4, filter: 'blur(3px)' }
+                }
+                transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+                className="flex flex-wrap gap-2 pt-1"
+              >
+                {SUGGESTIONS.map((s) => (
+                  <li key={s}>
+                    <button
+                      type="button"
+                      onClick={() => submit(s)}
+                      className="ask-pill-surface cursor-pointer rounded-lg px-3 py-1.5 text-left text-[13.5px] font-[450] text-ink-secondary hover:text-ink-primary"
+                    >
+                      {s}
+                    </button>
+                  </li>
+                ))}
+              </motion.ul>
+            )}
+          </AnimatePresence>
+
+          {messages.map((m) => (
+            <Turn
+              key={m.id}
+              m={m}
+              failure={failure}
+              animate={!hydratedIdsRef.current?.has(m.id)}
+            />
+          ))}
+
+          {failure && <FailureNotice failure={failure} onRetry={retry} onEdit={onEdit} />}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+interface AskComposerProps {
+  controller: AskController;
+  isAsk: boolean;
+  keyboardOpen: boolean;
+  skipInitialStagger?: boolean;
+}
+
+/**
+ * Single persistent "Ask anything" bar shared across `/` and `/ask`.
+ * Keeping the exact same <textarea> mounted preserves focus and keystrokes
+ * seamlessly (including keeping the iOS keyboard open without bouncing).
+ */
+export const AskComposer: React.FC<AskComposerProps> = ({
+  controller,
+  isAsk,
+  keyboardOpen,
+  skipInitialStagger = false,
+}) => {
+  const {
+    isMobile,
+    reduceMotion,
+    draft,
+    streaming,
+    inputRef,
+    handleHomeActivate,
+    handleDraftChange,
+    submit,
+    onStop,
+    onKeyDown,
+  } = controller;
 
   const over = draft.length > MAX_MESSAGE_CHARS;
   const canSend = !!draft.trim() && !over && !streaming;
-  const empty = messages.length === 0;
 
-  const panelStyle: React.CSSProperties = isMobile
-    ? { height: vvh ? vvh - 8 : 'calc(100dvh - 8px)' }
-    : {};
-  const panelClass = isMobile
-    ? 'fixed inset-x-0 top-2 z-[2147483647] flex flex-col bg-white shadow-[0_-12px_40px_-12px_rgba(26,26,26,0.35)]'
-    : `fixed right-8 bottom-[104px] z-[2147483646] flex flex-col bg-white border border-gray-200 shadow-[0_30px_70px_-25px_rgba(26,26,26,0.4)] transition-[width,height] duration-300 ease-out ${
-        expanded
-          ? 'w-[min(720px,calc(100vw-64px))] h-[calc(100dvh-104px-24px)]'
-          : 'w-[400px] h-[min(620px,calc(100dvh-104px-24px))]'
-      }`;
-
-  const motionProps = calm
-    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.12 } }
-    : isMobile
-      ? { initial: { y: '100%' }, animate: { y: 0 }, exit: { y: '100%' }, transition: { type: 'spring' as const, damping: 32, stiffness: 320 } }
-      : {
-          initial: { opacity: 0, y: 16, scale: 0.98 },
-          animate: { opacity: 1, y: 0, scale: 1 },
-          exit: { opacity: 0, y: 12, scale: 0.98 },
-          transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const },
-        };
+  // Glide smoothly on desktop when switching between inline `/` and bottom `/ask`.
+  // On mobile, skip spring layout animation so the bar locks instantly to the iOS keyboard.
+  const useLayoutGlide = !isMobile && !reduceMotion;
 
   return (
-    <div className="chat-root">
-      {/* Launcher. Hero's hand-drawn arrow aims at its centre (bottom-8 right-8, 56px). */}
-      <button
-        type="button"
-        onClick={toggle}
-        className={`group fixed bottom-8 right-8 z-[2147483647] ${open && isMobile ? 'hidden' : 'flex'} h-14 w-14 items-center justify-center bg-ink text-white shadow-[0_10px_30px_-10px_rgba(26,26,26,0.6)] transition-colors hover:bg-charcoal`}
-        aria-label={open ? 'Close chat' : 'Ask about me'}
-        aria-expanded={open}
-      >
-        <MessageIcon
-          className="absolute h-5 w-5 transition-all duration-300"
-          style={{ transform: open ? 'rotate(90deg) scale(0)' : 'none', opacity: open ? 0 : 1 }}
+    <motion.div
+      layout={useLayoutGlide ? 'position' : false}
+      transition={{ layout: { duration: 0.62, ease: [0.65, 0, 0.35, 1] } }}
+      className={`chat-root no-print relative w-full shrink-0 ${
+        isAsk
+          ? keyboardOpen
+            ? 'bg-canvas pt-2 pb-2.5'
+            : 'bg-canvas pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-6'
+          : `${skipInitialStagger ? '' : 'animate-page-enter'} mt-10 sm:mt-12`
+      }`}
+      style={!isAsk ? ({ '--enter-step': 1 } as React.CSSProperties) : undefined}
+    >
+      {isAsk && (
+        <div
+          aria-hidden="true"
+          className="ask-bottom-fade pointer-events-none absolute inset-x-0 -top-6 h-6"
         />
-        <X
-          size={22}
-          strokeLinecap="square"
-          className="absolute transition-all duration-300"
-          style={{ transform: open ? 'none' : 'rotate(-90deg) scale(0)', opacity: open ? 1 : 0 }}
-        />
-        {!open && (
-          <span className="chat-mono pointer-events-none absolute right-full mr-3 whitespace-nowrap bg-charcoal px-3 py-1.5 text-[10px] uppercase tracking-[0.2em] text-white opacity-0 transition-opacity group-hover:opacity-100">
-            Ask about me
-          </span>
-        )}
-      </button>
+      )}
 
-      <AnimatePresence>
-        {open && isMobile && (
-          <motion.div
-            key="backdrop"
-            className="fixed inset-0 z-[2147483646] bg-charcoal/40"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setOpen(false)}
-          />
-        )}
-        {open && (
-          <motion.section
-            key="panel"
-            role="dialog"
-            aria-label="Ask about me"
-            className={panelClass}
-            style={panelStyle}
-            {...motionProps}
+      <div className="mx-auto w-full max-w-[692px] px-6">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            submit();
+          }}
+        >
+          <label
+            onClick={handleHomeActivate}
+            className="ask-composer-line group flex cursor-text items-end gap-2 px-0 py-1.5"
           >
-            {/* Header */}
-            <header className="flex items-center justify-between gap-3 border-b border-gray-100 py-3 pl-5 pr-3">
-              <div className="min-w-0">
-                <p className="text-[11px] font-bold uppercase tracking-[0.3em] text-charcoal">Ask about me</p>
-                <p className="chat-mono mt-0.5 truncate text-[10px] text-gray-400">
-                  an AI that answers as me · can be wrong
-                </p>
-              </div>
-              <div className="flex shrink-0 items-center">
-                {!empty && (
-                  <button
-                    type="button"
-                    onClick={onReset}
-                    className={`chat-mono flex h-8 items-center gap-1.5 px-2 text-[10px] uppercase tracking-[0.15em] transition-colors ${
-                      confirmReset ? 'bg-ink text-white' : 'text-gray-400 hover:bg-off-white hover:text-ink'
-                    }`}
-                    aria-label="Start over"
-                    title="Start over"
-                  >
-                    <RotateCcw size={13} strokeWidth={2.25} />
-                    {confirmReset ? 'Clear chat?' : null}
-                  </button>
-                )}
-                {!isMobile && (
-                  <IconButton label={expanded ? 'Make smaller' : 'Make larger'} onClick={() => setExpanded((x) => !x)}>
-                    {expanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-                  </IconButton>
-                )}
-                {isMobile && (
-                  <IconButton label="Close chat" onClick={() => setOpen(false)}>
-                    <X size={18} />
-                  </IconButton>
-                )}
-              </div>
-            </header>
+            <textarea
+              ref={inputRef}
+              rows={1}
+              value={draft}
+              onChange={(e) => handleDraftChange(e.target.value)}
+              onBlur={() => {
+                if (isMobile && isAsk) {
+                  window.setTimeout(() => window.scrollTo(0, 0), 50);
+                }
+              }}
+              onKeyDown={onKeyDown}
+              placeholder="Ask anything"
+              aria-label="Ask anything"
+              className="max-h-36 min-h-9 min-w-0 flex-1 resize-none bg-transparent px-0 py-1 text-[18px] leading-[28px] text-ink-primary outline-none placeholder:text-ink-tertiary group-hover:placeholder:text-ink-secondary"
+            />
 
-            {/* Transcript */}
-            <div ref={scrollRef} onScroll={onScroll} className="chat-scroll min-h-0 flex-1 overflow-y-auto px-5 py-6">
-              <div className={`mx-auto space-y-7 ${expanded && !isMobile ? 'max-w-[600px]' : ''}`}>
-                <div>
-                  <Speaker who="me" />
-                  <Markdown text={GREETING} />
-                </div>
+            {streaming ? (
+              <button
+                type="button"
+                onClick={onStop}
+                aria-label="Stop the answer"
+                title="Stop"
+                className="inline-flex h-9 w-8 shrink-0 cursor-pointer items-center justify-end text-ink-primary transition-opacity hover:opacity-65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary/40"
+              >
+                <Square size={13} fill="currentColor" />
+              </button>
+            ) : canSend ? (
+              <button
+                type="submit"
+                aria-label="Send"
+                className="inline-flex h-9 w-8 shrink-0 cursor-pointer items-center justify-end text-ink-primary transition-transform duration-150 hover:translate-x-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink-primary/40"
+              >
+                <ArrowRight size={17} strokeWidth={1.9} />
+              </button>
+            ) : (
+              <span
+                aria-hidden="true"
+                className="inline-flex h-9 w-8 shrink-0 items-center justify-end text-ink-tertiary transition-all duration-150 group-hover:translate-x-0.5 group-hover:text-ink-primary group-focus-within:text-ink-primary"
+              >
+                <ArrowRight size={17} strokeWidth={1.6} />
+              </span>
+            )}
+          </label>
 
-                {empty && (
-                  <div>
-                    <p className="chat-mono mb-3 text-[10px] uppercase tracking-[0.2em] text-gray-400">Try asking</p>
-                    <div className="flex flex-wrap gap-2">
-                      {SUGGESTIONS.map((s) => (
-                        <button
-                          key={s}
-                          type="button"
-                          onClick={() => submit(s)}
-                          className="border border-gray-200 bg-white px-3 py-1.5 text-left text-[13px] text-gray-600 transition-colors hover:border-ink hover:text-ink"
-                        >
-                          {s}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {messages.map((m) => <Turn key={m.id} m={m} failure={failure} />)}
-
-                {failure && <FailureNotice failure={failure} onRetry={chat.retry} onEdit={onEdit} />}
-              </div>
-            </div>
-
-            {/* Composer */}
-            <form
-              className="border-t border-gray-100 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3"
-              onSubmit={(e) => { e.preventDefault(); submit(); }}
+          {draft.length > COUNTER_FROM && (
+            <p
+              className={`mt-1.5 pr-1 text-right tabular-nums text-[11.5px] ${
+                over ? 'font-semibold text-[#0A0A0A]' : 'text-ink-tertiary'
+              }`}
             >
-              <div className={`flex items-end gap-2 border bg-white pl-3.5 transition-colors focus-within:border-ink ${over ? 'border-charcoal' : 'border-gray-200'}`}>
-                <textarea
-                  ref={inputRef}
-                  rows={1}
-                  value={draft}
-                  onChange={(e) => setDraft(e.target.value)}
-                  onKeyDown={onKeyDown}
-                  placeholder="Ask about my work, projects, anything…"
-                  aria-label="Your message"
-                  className="max-h-36 min-h-[44px] flex-1 resize-none bg-transparent py-[11px] text-[16px] sm:text-[15px] leading-[22px] text-charcoal outline-none placeholder:text-gray-400"
-                />
-                {streaming ? (
-                  <button
-                    type="button"
-                    onClick={onStop}
-                    aria-label="Stop the answer"
-                    title="Stop"
-                    className="m-1 flex h-9 w-9 shrink-0 items-center justify-center bg-off-white text-ink transition-colors hover:bg-muted"
-                  >
-                    <Square size={12} fill="currentColor" />
-                  </button>
-                ) : (
-                  <button
-                    type="submit"
-                    disabled={!canSend}
-                    aria-label="Send"
-                    className="m-1 flex h-9 w-9 shrink-0 items-center justify-center bg-ink text-white transition-colors hover:bg-charcoal disabled:bg-muted disabled:text-white"
-                  >
-                    <ArrowUp size={17} strokeWidth={2.5} />
-                  </button>
-                )}
-              </div>
-              {draft.length > COUNTER_FROM && (
-                <p className={`chat-mono mt-1.5 text-right text-[10px] ${over ? 'font-bold text-charcoal' : 'text-gray-400'}`}>
-                  {draft.length.toLocaleString('en')} / {MAX_MESSAGE_CHARS.toLocaleString('en')}
-                </p>
-              )}
-            </form>
-          </motion.section>
-        )}
-      </AnimatePresence>
-    </div>
+              {draft.length.toLocaleString('en')} / {MAX_MESSAGE_CHARS.toLocaleString('en')}
+            </p>
+          )}
+        </form>
+      </div>
+    </motion.div>
   );
 };

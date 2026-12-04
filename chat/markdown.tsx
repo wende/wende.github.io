@@ -105,43 +105,80 @@ type Inline = React.ReactNode;
 // Order matters: code first (its contents are literal), then links, then emphasis.
 const INLINE = /(`[^`\n]+`)|(\[([^\]]+)\]\(([^)\s]+)\))|(\*\*([\s\S]+?)\*\*)|(__([\s\S]+?)__)|(\*(?!\s)([\s\S]+?)(?<!\s)\*)|((?<![\w])_(?!\s)([\s\S]+?)(?<!\s)_(?![\w]))|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/;
 
-export function renderInline(text: string, keyBase = 'i'): Inline[] {
+function renderWords(segment: string, keyBase: string, animate: boolean): Inline[] {
+  if (!animate) return [segment];
+  const tokens = segment.split(/(\s+)/);
+  const out: Inline[] = [];
+  for (let idx = 0; idx < tokens.length; idx++) {
+    const tok = tokens[idx];
+    if (!tok) continue;
+    if (/^\s+$/.test(tok)) {
+      out.push(tok);
+    } else {
+      out.push(
+        <span key={`${keyBase}-w${idx}`} className="chat-word">
+          {tok}
+        </span>
+      );
+    }
+  }
+  return out;
+}
+
+export function renderInline(text: string, keyBase = 'i', animate = false): Inline[] {
   const out: Inline[] = [];
   let rest = text;
   let k = 0;
   while (rest) {
     const m = rest.match(INLINE);
-    if (!m || m.index === undefined) { out.push(...withBreaks(rest, `${keyBase}-${k++}`)); break; }
-    if (m.index > 0) out.push(...withBreaks(rest.slice(0, m.index), `${keyBase}-${k++}`));
+    if (!m || m.index === undefined) {
+      out.push(...withBreaks(rest, `${keyBase}-${k++}`, animate));
+      break;
+    }
+    if (m.index > 0) {
+      out.push(...withBreaks(rest.slice(0, m.index), `${keyBase}-${k++}`, animate));
+    }
     const key = `${keyBase}-${k++}`;
     if (m[1]) {
-      out.push(<code key={key} className="chat-code">{m[1].slice(1, -1)}</code>);
+      out.push(
+        <code key={key} className={`chat-code${animate ? ' chat-word' : ''}`}>
+          {m[1].slice(1, -1)}
+        </code>
+      );
     } else if (m[2]) {
-      out.push(link(m[4], renderInline(m[3], key), key));
+      out.push(link(m[4], renderInline(m[3], key, animate), key, animate));
     } else if (m[5]) {
-      out.push(<strong key={key} className="font-semibold text-charcoal">{renderInline(m[6], key)}</strong>);
+      out.push(
+        <strong key={key} className="chat-strong">
+          {renderInline(m[6], key, animate)}
+        </strong>
+      );
     } else if (m[7]) {
-      out.push(<strong key={key} className="font-semibold text-charcoal">{renderInline(m[8], key)}</strong>);
+      out.push(
+        <strong key={key} className="chat-strong">
+          {renderInline(m[8], key, animate)}
+        </strong>
+      );
     } else if (m[9]) {
-      out.push(<em key={key}>{renderInline(m[10], key)}</em>);
+      out.push(<em key={key}>{renderInline(m[10], key, animate)}</em>);
     } else if (m[11]) {
-      out.push(<em key={key}>{renderInline(m[12], key)}</em>);
+      out.push(<em key={key}>{renderInline(m[12], key, animate)}</em>);
     } else if (m[13]) {
-      out.push(link(m[13], m[13], key));
+      out.push(link(m[13], m[13], key, animate));
     }
     rest = rest.slice(m.index + m[0].length);
   }
   return out;
 }
 
-function link(href: string, children: React.ReactNode, key: string) {
+function link(href: string, children: React.ReactNode, key: string, animate = false) {
   if (!SAFE_URL.test(href)) return <React.Fragment key={key}>{children}</React.Fragment>;
   const external = /^https?:/i.test(href);
   return (
     <a
       key={key}
       href={href}
-      className="chat-link"
+      className={`chat-link${animate ? ' chat-word' : ''}`}
       {...(external ? { target: '_blank', rel: 'noreferrer noopener' } : {})}
     >
       {children}
@@ -149,26 +186,48 @@ function link(href: string, children: React.ReactNode, key: string) {
   );
 }
 
-function withBreaks(text: string, key: string): Inline[] {
+function withBreaks(text: string, key: string, animate = false): Inline[] {
   const parts = text.split('\n');
-  return parts.flatMap((p, i) => (i === 0 ? [p] : [<br key={`${key}-br${i}`} />, p]));
+  return parts.flatMap((p, i) =>
+    i === 0
+      ? renderWords(p, `${key}-l0`, animate)
+      : [<br key={`${key}-br${i}`} />, ...renderWords(p, `${key}-l${i}`, animate)]
+  );
 }
 
-export const Markdown: React.FC<{ text: string; streaming?: boolean }> = ({ text, streaming }) => {
+export const Markdown: React.FC<{
+  text: string;
+  streaming?: boolean;
+  animate?: boolean;
+}> = ({ text, streaming, animate = false }) => {
   const blocks = parseBlocks(text);
+  const wordFade = animate || Boolean(streaming);
   return (
-    <div className={`chat-prose${streaming ? ' is-streaming' : ''}`}>
+    <div className="chat-prose">
       {blocks.map((b, idx) => {
         const last = idx === blocks.length - 1;
-        const inline = (s: string) => renderInline(streaming && last ? repairPartialInline(s) : s, `b${idx}`);
+        const inline = (s: string) =>
+          renderInline(streaming && last ? repairPartialInline(s) : s, `b${idx}`, wordFade);
         switch (b.type) {
-          case 'p': return <p key={idx}>{inline(b.text)}</p>;
-          case 'h': return <p key={idx} className="chat-h">{inline(b.text)}</p>;
-          case 'quote': return <blockquote key={idx}>{inline(b.text)}</blockquote>;
-          case 'hr': return <hr key={idx} />;
+          case 'p':
+            return <p key={idx}>{inline(b.text)}</p>;
+          case 'h':
+            return (
+              <p key={idx} className="chat-h">
+                {inline(b.text)}
+              </p>
+            );
+          case 'quote':
+            return <blockquote key={idx}>{inline(b.text)}</blockquote>;
+          case 'hr':
+            return <hr key={idx} />;
           case 'code':
             return (
-              <pre key={idx} data-lang={b.lang || undefined}>
+              <pre
+                key={idx}
+                data-lang={b.lang || undefined}
+                className={wordFade ? 'chat-word' : undefined}
+              >
                 <code>{b.text}</code>
               </pre>
             );
@@ -178,7 +237,15 @@ export const Markdown: React.FC<{ text: string; streaming?: boolean }> = ({ text
             return (
               <Tag key={idx} start={b.type === 'ol' && b.start !== 1 ? b.start : undefined}>
                 {b.items.map((item, j) => (
-                  <li key={j}>{renderInline(streaming && last && j === b.items.length - 1 ? repairPartialInline(item) : item, `b${idx}-${j}`)}</li>
+                  <li key={j} className={wordFade ? 'chat-item-enter' : undefined}>
+                    {renderInline(
+                      streaming && last && j === b.items.length - 1
+                        ? repairPartialInline(item)
+                        : item,
+                      `b${idx}-${j}`,
+                      wordFade
+                    )}
+                  </li>
                 ))}
               </Tag>
             );
