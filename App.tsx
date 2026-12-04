@@ -33,72 +33,108 @@ function shouldHandleSpaClick(e: React.MouseEvent<HTMLAnchorElement>) {
   );
 }
 
-interface ViewportBox {
-  height: number | null;
-  top: number;
-  keyboardOpen: boolean;
-}
-
 /**
- * Tracks visualViewport height & offset while on /ask so the full-viewport
- * flex shell stays pinned cleanly above the iOS keyboard with zero bounce.
+ * Keeps the fixed /ask shell exactly over the part of the screen the iOS keyboard
+ * leaves visible, and stops Safari from scrolling the page behind it.
+ *
+ * iOS Safari never shrinks the layout viewport when the keyboard opens; only the
+ * visual viewport shrinks, and Safari may pan it down to reveal the focused field,
+ * which drags a fixed header off screen. So while the keyboard is up, the shell is
+ * moved to the visual viewport's top and given its height. The styles are written
+ * straight to the element inside the viewport events: going through React state
+ * lags a frame behind, and that lag shows as the composer jumping.
+ *
+ * With the keyboard down the shell falls back to plain `inset: 0`, which avoids
+ * iOS 26's habit of reporting a visual viewport a little shorter than the screen
+ * after the keyboard closes.
  */
-function useAskViewport(active: boolean): ViewportBox {
-  const [box, setBox] = useState<ViewportBox>({ height: null, top: 0, keyboardOpen: false });
+function useAskViewport(active: boolean, shellRef: React.RefObject<HTMLDivElement | null>) {
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
 
   useEffect(() => {
-    if (!active || typeof window === 'undefined') {
-      setBox({ height: null, top: 0, keyboardOpen: false });
+    const shell = shellRef.current;
+    if (!active || !shell) {
+      setKeyboardOpen(false);
       return;
     }
-
     const vv = window.visualViewport;
-    if (!vv) return;
+    let open = false;
 
-    let maxHeight = Math.max(window.innerHeight, vv.height);
-    let rafId = 0;
+    const apply = () => {
+      // The layout viewport height; unlike `innerHeight` on some iOS versions,
+      // it does not change when the keyboard opens.
+      const layoutHeight = document.documentElement.clientHeight;
+      const zoomed = !!vv && vv.scale > 1.01;
+      const nextOpen = !!vv && !zoomed && layoutHeight - vv.height > 110;
 
-    const commit = () => {
-      rafId = 0;
-      if (vv.height > maxHeight) maxHeight = vv.height;
-      const keyboardOpen = maxHeight - vv.height > 110;
-
-      setBox((prev) => {
-        const nextHeight = Math.round(vv.height);
-        const nextTop = Math.max(0, Math.round(vv.offsetTop));
-        if (
-          prev.height === nextHeight &&
-          prev.top === nextTop &&
-          prev.keyboardOpen === keyboardOpen
-        ) {
-          return prev;
+      if (nextOpen && vv) {
+        shell.style.top = `${Math.max(0, vv.offsetTop)}px`;
+        shell.style.bottom = 'auto';
+        shell.style.height = `${vv.height}px`;
+      } else {
+        shell.style.top = '';
+        shell.style.bottom = '';
+        shell.style.height = '';
+        // Undo any pan Safari left behind after the keyboard closed.
+        if (!zoomed && (window.scrollY !== 0 || (vv && vv.offsetTop > 0))) {
+          window.scrollTo(0, 0);
         }
-        return { height: nextHeight, top: nextTop, keyboardOpen };
-      });
+      }
+
+      if (nextOpen !== open) {
+        open = nextOpen;
+        setKeyboardOpen(nextOpen);
+      }
     };
 
-    const schedule = () => {
-      if (!rafId) rafId = window.requestAnimationFrame(commit);
+    // The page itself never scrolls on /ask; if Safari scrolls it to reveal the
+    // field anyway, put it back. The shell is already sized above the keyboard.
+    const onWindowScroll = () => {
+      if (window.scrollY !== 0) window.scrollTo(0, 0);
     };
 
-    const onOrientationChange = () => {
-      maxHeight = window.innerHeight;
-      schedule();
+    // Some iOS versions skip the resize event when the keyboard closes.
+    let settleTimer = 0;
+    const onFocusChange = () => {
+      window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(apply, 120);
     };
 
-    commit();
-    vv.addEventListener('resize', schedule);
-    vv.addEventListener('scroll', schedule);
-    window.addEventListener('orientationchange', onOrientationChange);
+    // A drag on anything that cannot scroll (the header, the composer, a short
+    // transcript) would otherwise pan the whole page while the keyboard is up.
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length > 1) return; // leave pinch-zoom alone
+      const target = e.target as Element | null;
+      if (!target || target.closest('textarea, input, pre')) return;
+      const scroller = target.closest<HTMLElement>('[data-ask-scroll]');
+      if (scroller && scroller.scrollHeight > scroller.clientHeight + 1) return;
+      if (e.cancelable) e.preventDefault();
+    };
+
+    apply();
+    vv?.addEventListener('resize', apply);
+    vv?.addEventListener('scroll', apply);
+    window.addEventListener('resize', apply);
+    window.addEventListener('scroll', onWindowScroll);
+    document.addEventListener('focusin', onFocusChange);
+    document.addEventListener('focusout', onFocusChange);
+    document.addEventListener('touchmove', onTouchMove, { passive: false });
     return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
-      vv.removeEventListener('resize', schedule);
-      vv.removeEventListener('scroll', schedule);
-      window.removeEventListener('orientationchange', onOrientationChange);
+      window.clearTimeout(settleTimer);
+      vv?.removeEventListener('resize', apply);
+      vv?.removeEventListener('scroll', apply);
+      window.removeEventListener('resize', apply);
+      window.removeEventListener('scroll', onWindowScroll);
+      document.removeEventListener('focusin', onFocusChange);
+      document.removeEventListener('focusout', onFocusChange);
+      document.removeEventListener('touchmove', onTouchMove);
+      shell.style.top = '';
+      shell.style.bottom = '';
+      shell.style.height = '';
     };
-  }, [active]);
+  }, [active, shellRef]);
 
-  return box;
+  return keyboardOpen;
 }
 
 function App() {
@@ -110,7 +146,8 @@ function App() {
 
   const isTreeLocator = pathname.startsWith('/treelocatorjs');
   const isAsk = pathname === '/ask' || pathname.startsWith('/ask/');
-  const askViewport = useAskViewport(isAsk);
+  const shellRef = useRef<HTMLDivElement>(null);
+  const keyboardOpen = useAskViewport(isAsk, shellRef);
 
   const navigate = useCallback((to: string) => {
     if (typeof window === 'undefined') return;
@@ -135,7 +172,7 @@ function App() {
 
   const ask = useAskController({
     isAsk,
-    keyboardOpen: askViewport.keyboardOpen,
+    keyboardOpen,
     onEnterAsk: enterAsk,
     onExitAsk: exitAsk,
   });
@@ -241,21 +278,18 @@ function App() {
         transition: { duration: 0.36, ease: easeInOut },
       };
 
+  // `top` and `height` are set by useAskViewport while the keyboard is open.
   const askShellStyle: React.CSSProperties | undefined = isAsk
-    ? {
-        top: askViewport.height !== null ? askViewport.top : 0,
-        height: askViewport.height !== null ? askViewport.height : '100dvh',
-        left: 0,
-        right: scrollbarGap,
-      }
+    ? { right: scrollbarGap }
     : undefined;
 
   return (
     <div
+      ref={shellRef}
       style={askShellStyle}
       className={
         isAsk
-          ? 'fixed z-10 flex flex-col overflow-hidden bg-canvas text-ink-primary'
+          ? 'fixed inset-0 z-10 flex flex-col overflow-hidden bg-canvas text-ink-primary'
           : 'min-h-screen bg-canvas text-ink-primary'
       }
     >
@@ -362,7 +396,7 @@ function App() {
         <AskComposer
           controller={ask}
           isAsk={isAsk}
-          keyboardOpen={askViewport.keyboardOpen}
+          keyboardOpen={keyboardOpen}
           skipInitialStagger={hasNavigatedRef.current}
         />
 
