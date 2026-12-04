@@ -415,26 +415,61 @@ export function useAskController({
     }
   }, [isAsk, messages, failure]);
 
-  // When the keyboard opens, iOS slides the page up and the top of the
-  // transcript goes under the keyboard's edge of the screen. Jump to the latest
-  // message once, at the moment the keyboard opens. Done in the viewport event,
-  // not through React state, so it lands in the same frame (as in MobileClaw).
+  // Ported from MobileClaw's useKeyboardLayout. The composer on /ask is pinned to
+  // the bottom of the window (`position: fixed`), so on iOS it rides up with the
+  // window when the keyboard opens and needs no help. Other browsers keep the
+  // window full height under the keyboard, so there the composer is lifted by the
+  // keyboard's height. When the keyboard opens, jump to the latest message.
+  const composerRef = useRef<HTMLDivElement>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const vv = window.visualViewport;
     if (!isAsk || !vv) return;
     let wasOpen = false;
-    const onResize = () => {
-      const open = lockedHeight.current - vv.height > 100;
+    let debounceTimer = 0;
+
+    // Debounced: some keyboards (SwiftKey) resize in steps that overshoot.
+    const applyBarPosition = () => {
+      const offset = Math.round(window.innerHeight - vv.height);
+      const isIOS = /iPad|iPhone/.test(navigator.userAgent);
+      const safeOffset = isIOS ? 0 : offset;
+      if (composerRef.current) {
+        composerRef.current.style.bottom = safeOffset > 0 ? `${safeOffset}px` : '0';
+      }
+    };
+
+    const onViewportResize = () => {
+      const offset = Math.round(lockedHeight.current - vv.height);
+      const open = offset > 100;
       if (open && !wasOpen) {
-        const el = scrollRef.current;
-        if (el) el.scrollTop = el.scrollHeight;
         stickToBottom.current = true;
+        bottomRef.current?.scrollIntoView({ behavior: 'instant' as ScrollBehavior });
       }
       wasOpen = open;
+      window.clearTimeout(debounceTimer);
+      debounceTimer = window.setTimeout(applyBarPosition, 120);
     };
-    vv.addEventListener('resize', onResize);
-    return () => vv.removeEventListener('resize', onResize);
+
+    vv.addEventListener('resize', onViewportResize);
+    return () => {
+      vv.removeEventListener('resize', onViewportResize);
+      window.clearTimeout(debounceTimer);
+      if (composerRef.current) composerRef.current.style.bottom = '';
+    };
   }, [isAsk, lockedHeight]);
+
+  // The transcript scrolls underneath the pinned composer, so it needs bottom
+  // padding as tall as the composer. Publish the composer's height for it.
+  useEffect(() => {
+    const el = composerRef.current;
+    if (!isAsk || !el || typeof ResizeObserver === 'undefined') return;
+    const root = document.documentElement;
+    const ro = new ResizeObserver(() => {
+      root.style.setProperty('--ask-composer-h', `${el.offsetHeight}px`);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [isAsk]);
 
   useLayoutEffect(() => {
     const el = inputRef.current;
@@ -575,6 +610,8 @@ export function useAskController({
     hydratedIdsRef,
     scrollRef,
     inputRef,
+    composerRef,
+    bottomRef,
     onTranscriptScroll,
     handleHomeActivate,
     handleDraftChange,
@@ -635,7 +672,10 @@ export const AskTranscript: React.FC<{ controller: AskController }> = ({ control
       onScroll={onTranscriptScroll}
       className="chat-root ask-scroll-pane min-h-0 flex-1 overflow-y-auto overscroll-y-contain"
     >
-      <div className="mx-auto w-full max-w-[692px] px-6 pt-5 pb-6 sm:pt-10 sm:pb-10">
+      <div
+        className="mx-auto w-full max-w-[692px] px-6 pt-5 sm:pt-10"
+        style={{ paddingBottom: 'calc(var(--ask-composer-h, 88px) + 1.5rem)' }}
+      >
         <div className="flex flex-col gap-6" role="log" aria-live="polite">
           {/* Greeting animates smoothly in word-by-word */}
           <div className="min-h-[96px]">
@@ -699,6 +739,7 @@ export const AskTranscript: React.FC<{ controller: AskController }> = ({ control
 
           {failure && <FailureNotice failure={failure} onRetry={retry} onEdit={onEdit} />}
         </div>
+        <div ref={controller.bottomRef} />
       </div>
     </div>
   );
@@ -746,11 +787,16 @@ export const AskComposer: React.FC<AskComposerProps> = ({
 
   return (
     <motion.div
+      ref={controller.composerRef}
       layout={useLayoutGlide ? 'position' : false}
       transition={{ layout: { duration: 0.62, ease: [0.65, 0, 0.35, 1] } }}
-      className={`chat-root no-print relative w-full shrink-0 ${
+      className={`chat-root no-print shrink-0 ${
         isAsk
-          ? 'bg-canvas pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-6'
+          ? 'fixed bottom-0 left-0 right-[var(--ask-gap,0px)] z-20 bg-canvas pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-6'
+          : 'relative w-full'
+      } ${
+        isAsk
+          ? ''
           : `${skipInitialStagger ? '' : 'animate-page-enter'} mt-10 sm:mt-12`
       }`}
       style={!isAsk ? ({ '--enter-step': 1 } as React.CSSProperties) : undefined}

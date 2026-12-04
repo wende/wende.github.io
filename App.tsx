@@ -222,9 +222,12 @@ function App() {
         transition: { duration: 0.36, ease: easeInOut },
       };
 
-  // `height` is set in pixels by useLockedAskHeight.
+  // `height` is set in pixels by useLockedAskHeight. The shell stays in normal
+  // page flow, like MobileClaw's, so iOS can scroll the page to the composer.
+  // The padding and `--ask-gap` stand in for the scrollbar the page loses while
+  // /ask locks scrolling, so the column doesn't shift sideways on desktop.
   const askShellStyle: React.CSSProperties | undefined = isAsk
-    ? { right: scrollbarGap }
+    ? ({ paddingRight: scrollbarGap, '--ask-gap': `${scrollbarGap}px` } as React.CSSProperties)
     : undefined;
 
   return (
@@ -233,7 +236,7 @@ function App() {
       style={askShellStyle}
       className={
         isAsk
-          ? 'fixed inset-x-0 top-0 h-dvh z-10 flex flex-col overflow-hidden bg-canvas text-ink-primary'
+          ? 'relative h-dvh flex flex-col overflow-hidden bg-canvas text-ink-primary'
           : 'min-h-screen bg-canvas text-ink-primary'
       }
     >
