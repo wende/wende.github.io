@@ -45,11 +45,6 @@ const SUGGESTIONS = [
 ];
 
 const MOBILE_QUERY = '(max-width: 639px)';
-
-const IS_IOS =
-  typeof navigator !== 'undefined' &&
-  (/iP(hone|ad|od)/.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 const COUNTER_FROM = MAX_MESSAGE_CHARS - 400;
 
 export function useMediaQuery(query: string) {
@@ -335,14 +330,15 @@ const FailureNotice: React.FC<{
 
 export interface UseAskControllerOptions {
   isAsk: boolean;
-  keyboardOpen: boolean;
+  /** The /ask shell's height, locked when /ask opens; see useLockedAskHeight. */
+  lockedHeight: React.MutableRefObject<number>;
   onEnterAsk: () => void;
   onExitAsk: () => void;
 }
 
 export function useAskController({
   isAsk,
-  keyboardOpen,
+  lockedHeight,
   onEnterAsk,
   onExitAsk,
 }: UseAskControllerOptions) {
@@ -417,21 +413,28 @@ export function useAskController({
     if (isAsk && el && messages.length > 0 && stickToBottom.current) {
       el.scrollTop = el.scrollHeight;
     }
-  }, [isAsk, messages, failure, keyboardOpen]);
+  }, [isAsk, messages, failure]);
 
-  // When the keyboard opens, the transcript gets shorter. Keep the latest
-  // message in view instead of leaving it hidden behind the composer.
+  // When the keyboard opens, iOS slides the page up and the top of the
+  // transcript goes under the keyboard's edge of the screen. Jump to the latest
+  // message once, at the moment the keyboard opens. Done in the viewport event,
+  // not through React state, so it lands in the same frame (as in MobileClaw).
   useEffect(() => {
-    const el = scrollRef.current;
-    if (!isAsk || !el || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => {
-      if (stickToBottom.current && el.scrollHeight > el.clientHeight) {
-        el.scrollTop = el.scrollHeight;
+    const vv = window.visualViewport;
+    if (!isAsk || !vv) return;
+    let wasOpen = false;
+    const onResize = () => {
+      const open = lockedHeight.current - vv.height > 100;
+      if (open && !wasOpen) {
+        const el = scrollRef.current;
+        if (el) el.scrollTop = el.scrollHeight;
+        stickToBottom.current = true;
       }
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [isAsk]);
+      wasOpen = open;
+    };
+    vv.addEventListener('resize', onResize);
+    return () => vv.removeEventListener('resize', onResize);
+  }, [isAsk, lockedHeight]);
 
   useLayoutEffect(() => {
     const el = inputRef.current;
@@ -575,7 +578,6 @@ export function useAskController({
     onTranscriptScroll,
     handleHomeActivate,
     handleDraftChange,
-    enterAsk: onEnterAsk,
     blurAndExit,
     submit,
     retry: chat.retry,
@@ -628,7 +630,6 @@ export const AskTranscript: React.FC<{ controller: AskController }> = ({ control
   return (
     <div
       ref={scrollRef}
-      data-ask-scroll
       role="region"
       aria-label="Conversation"
       onScroll={onTranscriptScroll}
@@ -706,7 +707,6 @@ export const AskTranscript: React.FC<{ controller: AskController }> = ({ control
 interface AskComposerProps {
   controller: AskController;
   isAsk: boolean;
-  keyboardOpen: boolean;
   skipInitialStagger?: boolean;
 }
 
@@ -718,7 +718,6 @@ interface AskComposerProps {
 export const AskComposer: React.FC<AskComposerProps> = ({
   controller,
   isAsk,
-  keyboardOpen,
   skipInitialStagger = false,
 }) => {
   const {
@@ -737,35 +736,6 @@ export const AskComposer: React.FC<AskComposerProps> = ({
   const over = draft.length > MAX_MESSAGE_CHARS;
   const canSend = !!draft.trim() && !over && !streaming;
 
-  // iOS Safari scrolls the page to bring a tapped field above the keyboard, which
-  // drags the whole /ask screen up and the header off the top. The /ask shell
-  // already resizes to sit above the keyboard, so that scroll is never needed.
-  // Safari skips it if the field looks like it is above the fold at the moment it
-  // gets focus, so on a tap we move it up for one frame and focus it ourselves.
-  // (React Aria prevents the same scroll the same way.)
-  const touchStart = useRef<{ x: number; y: number } | null>(null);
-  const onTouchStart = (e: React.TouchEvent<HTMLTextAreaElement>) => {
-    const t = e.touches[0];
-    touchStart.current = t ? { x: t.clientX, y: t.clientY } : null;
-  };
-  const onTouchEnd = (e: React.TouchEvent<HTMLTextAreaElement>) => {
-    const el = e.currentTarget;
-    const start = touchStart.current;
-    const t = e.changedTouches[0];
-    touchStart.current = null;
-    if (!IS_IOS || !start || !t || document.activeElement === el) return;
-    // A drag that happens to end on the field is a scroll, not a tap.
-    if (Math.abs(t.clientX - start.x) > 10 || Math.abs(t.clientY - start.y) > 10) return;
-    e.preventDefault();
-    el.style.transform = 'translateY(-2000px)';
-    el.focus({ preventScroll: true });
-    requestAnimationFrame(() => {
-      el.style.transform = '';
-    });
-    // preventDefault also cancels the click that would open /ask from the home page.
-    if (!isAsk) controller.enterAsk();
-  };
-
   // Keep the keyboard up when tapping Send or Stop: a button tap would
   // otherwise take focus from the field and close the keyboard mid-chat.
   const keepFocus = (e: React.MouseEvent) => e.preventDefault();
@@ -780,9 +750,7 @@ export const AskComposer: React.FC<AskComposerProps> = ({
       transition={{ layout: { duration: 0.62, ease: [0.65, 0, 0.35, 1] } }}
       className={`chat-root no-print relative w-full shrink-0 ${
         isAsk
-          ? keyboardOpen
-            ? 'bg-canvas pt-2 pb-2.5'
-            : 'bg-canvas pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-6'
+          ? 'bg-canvas pt-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-6'
           : `${skipInitialStagger ? '' : 'animate-page-enter'} mt-10 sm:mt-12`
       }`}
       style={!isAsk ? ({ '--enter-step': 1 } as React.CSSProperties) : undefined}
@@ -810,14 +778,7 @@ export const AskComposer: React.FC<AskComposerProps> = ({
               rows={1}
               value={draft}
               onChange={(e) => handleDraftChange(e.target.value)}
-              onBlur={() => {
-                if (isMobile && isAsk) {
-                  window.setTimeout(() => window.scrollTo(0, 0), 50);
-                }
-              }}
               onKeyDown={onKeyDown}
-              onTouchStart={onTouchStart}
-              onTouchEnd={onTouchEnd}
               placeholder="Ask anything"
               aria-label="Ask anything"
               className="max-h-36 min-h-9 min-w-0 flex-1 resize-none bg-transparent px-0 py-1 text-[18px] leading-[28px] text-ink-primary outline-none placeholder:text-ink-tertiary group-hover:placeholder:text-ink-secondary"
